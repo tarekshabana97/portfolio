@@ -1,0 +1,1175 @@
+/* ---------- base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 32px;
+}
+/* on a case study, sections land under the pinned "Back to work" button */
+html:has(.case-pin) {
+  scroll-padding-top: 72px;
+}
+@media (max-width: 599px) {
+  html:has(.case-pin) {
+    scroll-padding-top: 64px;
+  }
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  /* the dot grid: one dot every 42px, as on the Figma canvas */
+  background-color: var(--page);
+  background-image: radial-gradient(circle, var(--dot) 1.25px, transparent 1.8px);
+  background-size: 42px 42px;
+  background-position: -21px 3px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+img,
+svg {
+  display: block;
+}
+a {
+  color: inherit;
+}
+.wrap {
+  width: min(100% - 2 * var(--gutter), 1344px);
+  margin-inline: auto;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+/* ---------- shared pieces ---------- */
+.eyebrow {
+  font: 400 12px/16px var(--font-mono);
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.frame-label {
+  display: block;
+  margin: 0 0 6px 4px;
+  font: 500 12px/15px var(--font-body);
+  color: var(--faint);
+  transition: color 0.12s linear;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 22px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: var(--yellow);
+  box-shadow: 3px 3px 0 var(--ink);
+  color: var(--ink);
+  font: 600 16px/1 var(--font-display);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 0.12s var(--ease-out),
+    box-shadow 0.12s var(--ease-out);
+}
+.btn svg {
+  width: 11px;
+  height: 13px;
+}
+.btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 13px 0 12px;
+  border: 1px solid var(--green);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--green);
+  font: 500 13px/1 var(--font-body);
+  white-space: nowrap;
+}
+.status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.status--hollow i {
+  background: none;
+  border: 1.5px solid var(--green);
+}
+
+/* Figma-style comment. --cu falls back to 1px outside a canvas. */
+.comment {
+  --cu: var(--u, 1px);
+  position: relative;
+  padding: calc(13 * var(--cu)) calc(15 * var(--cu));
+  border: 1px solid var(--bubble-line);
+  /* square corner where the pin sits, as in the file */
+  border-radius: calc(12 * var(--cu)) 0 calc(12 * var(--cu)) calc(12 * var(--cu));
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(28 26 20 / 0.08);
+}
+.comment__who {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--cu));
+  font: 500 calc(12 * var(--cu)) / calc(20 * var(--cu)) var(--font-body);
+}
+.comment__who i {
+  display: grid;
+  place-items: center;
+  width: calc(20 * var(--cu));
+  height: calc(20 * var(--cu));
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  font: 600 calc(10 * var(--cu)) / 1 var(--font-body);
+  font-style: normal;
+}
+.comment__text {
+  margin-top: calc(6 * var(--cu));
+  color: var(--ink-2);
+  font: 400 calc(13 * var(--cu)) / calc(19 * var(--cu)) var(--font-body);
+}
+.comment__pin {
+  position: absolute;
+  right: calc(-5 * var(--cu));
+  top: calc(-5 * var(--cu));
+  width: calc(10 * var(--cu));
+  height: calc(10 * var(--cu));
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+/* hover selection, like hovering a frame in Figma */
+.selbox {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--blue);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s linear;
+}
+.selbox i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--blue);
+  background: #fff;
+}
+.selbox i:nth-child(1) {
+  left: -4px;
+  top: -4px;
+}
+.selbox i:nth-child(2) {
+  right: -4px;
+  top: -4px;
+}
+.selbox i:nth-child(3) {
+  left: -4px;
+  bottom: -4px;
+}
+.selbox i:nth-child(4) {
+  right: -4px;
+  bottom: -4px;
+}
+@media (hover: hover) {
+  .frame:hover .selbox,
+  .frame:focus-within .selbox {
+    opacity: 1;
+  }
+  .frame:hover .frame-label,
+  .frame:focus-within .frame-label {
+    color: var(--blue);
+  }
+}
+
+/* ---------- the "you" cursor ----------
+   With a mouse, the system cursor is replaced everywhere by a green multiplayer
+   cursor tagged "you". motion.ts moves it and sets html.you-on after the first
+   pointer move, so the system cursor never disappears before this one exists.
+   It does not change over links: links and buttons show their own hover state. */
+.you {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-100px, -100px, 0);
+  transition: opacity 0.15s linear;
+  view-transition-name: you-cursor;
+}
+.you svg {
+  width: 15px;
+  height: 22px;
+  margin: -1px 0 0 -1px;
+  overflow: visible;
+  fill: var(--green);
+  stroke: #fff;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transform-origin: 1px 1px;
+  transition: scale 0.12s var(--ease-out);
+}
+.you b {
+  position: absolute;
+  left: 13px;
+  top: 17px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  font: 500 12px/15px var(--font-body);
+  white-space: nowrap;
+  transition:
+    background-color 0.12s linear,
+    color 0.12s linear,
+    box-shadow 0.12s linear;
+  /* the same white edge as the arrow */
+  box-shadow: 0 0 0 1.2px #fff;
+}
+.you svg {
+  transition:
+    fill 0.12s linear,
+    stroke 0.12s linear,
+    scale 0.12s var(--ease-out);
+}
+/* On green or dark surfaces the green cursor would vanish, so it switches to
+   yellow with an ink edge. motion.ts sets data-tone from the colour under the pointer. */
+.you[data-tone='alt'] svg {
+  fill: var(--yellow);
+  stroke: var(--ink);
+}
+.you[data-tone='alt'] b {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 0 0 0 1.2px var(--ink);
+}
+.you.is-down svg {
+  scale: 0.88;
+}
+/* Over anything clickable (links, buttons, a cover card) the arrow becomes a
+   pointing hand, same colours and edge. motion.ts sets data-hand. The fingertip
+   sits on the pointer. */
+.you .you__hand {
+  display: none;
+  width: 18px;
+  height: 22px;
+  margin: -1px 0 0 -7px;
+  transform-origin: 7px 1px;
+}
+.you[data-hand] .you__hand {
+  display: block;
+}
+.you[data-hand] .you__arrow {
+  display: none;
+}
+.you .you__crease {
+  fill: none;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+html.you-on .you {
+  opacity: 1;
+}
+html.you-on,
+html.you-on * {
+  cursor: none !important;
+}
+@media (hover: none), (pointer: coarse), print {
+  .you {
+    display: none;
+  }
+}
+/* Cover comparison cursors are decorative. Keep touch and stacked layouts clear,
+   including wide tablets; the desktop mouse cursor is handled separately above. */
+@media (max-width: 1099px), (hover: none), (pointer: coarse) {
+  [data-scene] .compare__cursor {
+    display: none;
+  }
+}
+/* The case-study hero kit returns only with the composed rest frame. Keep its
+   typography, colours and interview badges out of every animation beat at every
+   viewport size, including a paused or handed-over run. Preserve its layout space
+   so hiding the row cannot shift the panel or change scene visibility. */
+.case__panel > [data-scene]:is([data-state='play'], [data-state='pause'], [data-state='frozen']) ~ .kit > * {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* On stacked case heroes, let the active camera fill the space reserved for
+   the hidden kit. The explicit panel-sized clip also travels with the scene
+   in browsers that do not support nested view-transition groups. */
+@media (max-width: 1099px) {
+  .case__panel > .scene:is([data-state='play'], [data-state='pause'], [data-state='frozen']) {
+    overflow: visible;
+    clip-path: inset(
+      var(--hero-crop-top, 0px) var(--hero-crop-right, 0px)
+      var(--hero-crop-bottom, 0px) var(--hero-crop-left, 0px)
+      round 28px
+    );
+  }
+}
+/* during a page transition the cursor stays live and on top */
+::view-transition-group(you-cursor) {
+  animation: none;
+}
+::view-transition-old(you-cursor) {
+  display: none;
+}
+::view-transition-new(you-cursor) {
+  animation: none;
+}
+
+/* ---------- canvas units ----------
+   A .stage is a size container. Its .canvas child defines --u, the length of
+   one Figma pixel, so children can be placed with the numbers from the file:
+   --x/--y/--w for the 1440 frame and --mx/--my/--mw for the 390 frame.
+   Never nest one .at inside another: the custom properties would inherit. */
+.stage {
+  container-type: inline-size;
+}
+.canvas {
+  --u: calc(100cqw / var(--cw));
+  position: relative;
+  height: calc(var(--ch) * var(--u));
+}
+.at {
+  --_x: var(--x);
+  --_y: var(--y);
+  --_w: var(--w);
+  position: absolute;
+  left: calc(var(--_x) * var(--u));
+  top: calc(var(--_y) * var(--u));
+  width: calc(var(--_w) * var(--u));
+  transform-origin: 0 0;
+  rotate: var(--r, 0deg);
+}
+@media (max-width: 599px) {
+  .canvas {
+    --u: calc(100cqw / var(--mcw, var(--cw)));
+    height: calc(var(--mch, var(--ch)) * var(--u));
+  }
+  .at {
+    --_x: var(--mx, var(--x));
+    --_y: var(--my, var(--y));
+    --_w: var(--mw, var(--w));
+  }
+}
+
+/* ---------- colour panels ---------- */
+.panel {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--panel);
+}
+.panel > .canvas {
+  background-image: radial-gradient(
+    circle,
+    var(--panel-dot) calc(1.25 * var(--u)),
+    transparent calc(1.8 * var(--u))
+  );
+  background-size: calc(42 * var(--u)) calc(42 * var(--u));
+  background-position: calc(var(--gx, 3) * var(--u)) calc(var(--gy, 6) * var(--u));
+}
+@media (max-width: 599px) {
+  .panel > .canvas {
+    background-position: calc(-5 * var(--u)) calc(var(--mgy, 0) * var(--u));
+  }
+}
+.panel--green {
+  --panel: var(--green);
+  --panel-dot: var(--green-dot);
+  --shadow: var(--green-deep);
+}
+.panel--yellow {
+  --panel: var(--yellow);
+  --panel-dot: var(--yellow-dot);
+  --shadow: var(--yellow-deep);
+}
+.panel--cream {
+  --panel: var(--cream);
+  --panel-dot: var(--cream-dot);
+  --shadow: var(--cream-deep);
+}
+.panel--pale {
+  --panel: var(--pale);
+  --panel-dot: var(--pale-dot);
+  --shadow: var(--pale-deep);
+}
+
+/* small text inside panels scales with the panel but never below 10px */
+.pt-11 {
+  font-size: max(10px, calc(11 * var(--u)));
+}
+.pt-12 {
+  font-size: max(10px, calc(12 * var(--u)));
+}
+.pt-14 {
+  font-size: max(11px, calc(14 * var(--u)));
+}
+
+/* ---------- flat devices ---------- */
+.phone {
+  --pw: calc(var(--_w) * var(--u));
+  --so: calc(var(--pw) * var(--sh, 0.0333));
+  aspect-ratio: 229.2 / 476;
+  border-radius: calc(var(--pw) * 0.1585);
+  background: var(--ink);
+  box-shadow: var(--so) var(--so) 0 var(--shadow);
+}
+/* The rim highlight is drawn before the screen (::before, not ::after). It sits
+   on the bezel, clear of the screen and the buttons, so the picture is the
+   same either way; but drawn after the screen, Chrome had to keep it as a
+   phone-sized picture of its own over the animated screen (about 70 MB in the
+   Insights and Checkout scenes at close-up size), which helped run its
+   graphics memory out at Replay. Drawn first, it is part of the phone body. */
+.phone::before {
+  /* rim highlight */
+  content: '';
+  position: absolute;
+  inset: calc(var(--pw) * 0.0105);
+  border: 1px solid #5a574e;
+  border-radius: calc(var(--pw) * 0.148);
+  pointer-events: none;
+}
+.phone__screen {
+  position: absolute;
+  inset: calc(var(--pw) * 0.0375);
+  overflow: hidden;
+  border-radius: calc(var(--pw) * 0.121);
+  background: #fff;
+}
+.phone__screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.phone__island {
+  position: absolute;
+  z-index: 4;
+  left: 36.26%;
+  top: calc(var(--pw) * 0.0624);
+  width: 27.9%;
+  height: calc(var(--pw) * 0.0833);
+  border-radius: 999px;
+  background: #0c0c0d;
+  pointer-events: none;
+}
+.phone__island::after {
+  content: '';
+  position: absolute;
+  left: 76.7%;
+  top: 50%;
+  width: calc(var(--pw) * 0.035);
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background: #2b2d44;
+}
+.phone__btn {
+  position: absolute;
+  width: calc(var(--pw) * 0.0127);
+  border-radius: 999px;
+  background: #34322c;
+}
+.phone__btn:nth-of-type(1) {
+  right: 100%;
+  top: 17.06%;
+  height: 3.4%;
+}
+.phone__btn:nth-of-type(2) {
+  right: 100%;
+  top: 23.47%;
+  height: 6.83%;
+}
+.phone__btn:nth-of-type(3) {
+  right: 100%;
+  top: 31.89%;
+  height: 6.83%;
+}
+.phone__btn:nth-of-type(4) {
+  left: 100%;
+  top: 27.08%;
+  height: 11.03%;
+}
+
+.laptop {
+  --lw: calc(var(--_w) * var(--u));
+  --so: calc(var(--lw) * 0.0112);
+  aspect-ratio: 713 / 464.7;
+  filter: drop-shadow(var(--so) var(--so) 0 var(--shadow));
+}
+.laptop__lid {
+  position: absolute;
+  left: 6.59%;
+  top: 0;
+  width: 86.96%;
+  height: 97.2%;
+  border-radius: calc(var(--lw) * 0.0224) calc(var(--lw) * 0.0224) calc(var(--lw) * 0.004) calc(var(--lw) * 0.004);
+  background: var(--ink);
+  transform-origin: 50% 100%;
+  /* same function list as the closed state in LyrisePanel, so the two interpolate */
+  transform: perspective(calc(var(--lw) * 2.4)) rotateX(0deg);
+}
+.laptop__lid::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--lw) * 0.0035);
+  border: 1px solid #5a574e;
+  border-bottom: 0;
+  border-radius: calc(var(--lw) * 0.019) calc(var(--lw) * 0.019) 0 0;
+  pointer-events: none;
+}
+.laptop__screen {
+  position: absolute;
+  left: 1.613%;
+  top: 3.32%;
+  width: 96.774%;
+  height: 94.47%;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #fff;
+}
+.laptop__screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.laptop__screen::after {
+  /* the display, off */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #24231e;
+  opacity: 0;
+  pointer-events: none;
+}
+.laptop__cam {
+  position: absolute;
+  left: 50%;
+  top: 1.1%;
+  width: 0.8%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: #2b2d44;
+}
+.laptop__base {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2.8%;
+  border: 1.5px solid var(--ink);
+  border-radius: calc(var(--lw) * 0.004) calc(var(--lw) * 0.004) calc(var(--lw) * 0.0168) calc(var(--lw) * 0.0168);
+  background: var(--card);
+}
+.laptop__lip {
+  position: absolute;
+  left: 43.34%;
+  top: 97.2%;
+  width: 13.46%;
+  height: 1.08%;
+  border-radius: 0 0 4px 4px;
+  background: var(--ink);
+}
+
+.browser {
+  --bw: calc(var(--_w) * var(--u));
+  --so: calc(var(--bw) * 0.014);
+  --bs: calc(var(--bw) * 0.0026);
+  aspect-ratio: 570 / 329;
+  border-radius: calc(var(--bw) * 0.0175);
+  background: var(--page);
+  box-shadow:
+    0 0 0 var(--bs) var(--ink),
+    var(--so) var(--so) 0 var(--bs) var(--shadow);
+  overflow: hidden;
+}
+.browser__bar {
+  position: relative;
+  height: 8.05%;
+  border-bottom: var(--bs) solid var(--ink);
+}
+.browser__bar i {
+  position: absolute;
+  top: 50%;
+  width: 1.23%;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  border: max(0.8px, calc(var(--bw) * 0.0021)) solid var(--ink);
+  border-radius: 50%;
+}
+.browser__bar i:nth-child(1) {
+  left: 2.1%;
+}
+.browser__bar i:nth-child(2) {
+  left: 4.21%;
+}
+.browser__bar i:nth-child(3) {
+  left: 6.32%;
+}
+.browser__bar b {
+  position: absolute;
+  left: 28.95%;
+  top: 25%;
+  width: 42.1%;
+  height: 50%;
+  border-radius: 999px;
+  background: #e8e2d2;
+}
+.browser__screen {
+  height: 91.95%;
+  background: #fff;
+}
+.browser__screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* ---------- chips used inside panels ---------- */
+.sticker {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  height: calc(33 * var(--u));
+  padding: 0 calc(15 * var(--u));
+  border: 1.2px solid var(--ink);
+  border-radius: calc(18 * var(--u));
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--sticker-shadow, var(--ink));
+  color: var(--ink);
+  font: 500 calc(14 * var(--u)) / 1 var(--font-body);
+  white-space: nowrap;
+}
+.plabel {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  width: auto;
+  padding: calc(3 * var(--u)) calc(6 * var(--u));
+  border-radius: 4px;
+  background: var(--purple);
+  color: #fff;
+  font-family: var(--font-body);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* ---------- reveal on scroll ----------
+   Only when JS is running (html.js), so the page is complete without it. */
+.rv-card {
+  transition:
+    opacity 0.6s linear var(--d, 0ms),
+    translate 0.9s var(--ease-out) var(--d, 0ms);
+}
+.rv-lift {
+  transition:
+    transform 0.8s var(--ease-pop) var(--d, 0ms),
+    box-shadow 0.8s var(--ease-pop) var(--d, 0ms),
+    filter 0.8s var(--ease-pop) var(--d, 0ms),
+    opacity 0.35s linear var(--d, 0ms);
+}
+.rv-pop {
+  transition:
+    scale 0.6s var(--ease-pop) var(--d, 0ms),
+    opacity 0.3s linear var(--d, 0ms);
+}
+.rv-fade {
+  transition: opacity 0.5s linear var(--d, 0ms);
+}
+html.js [data-reveal]:not(.is-in) .rv-card {
+  opacity: 0;
+  translate: 0 20px;
+}
+html.js [data-reveal]:not(.is-in) .rv-lift {
+  opacity: 0;
+  transform: translate(var(--so), var(--so));
+  box-shadow: 0 0 0 var(--shadow);
+}
+html.js [data-reveal]:not(.is-in) .laptop.rv-lift {
+  box-shadow: none;
+  filter: drop-shadow(0 0 0 var(--shadow));
+}
+html.js [data-reveal]:not(.is-in) .browser.rv-lift {
+  box-shadow:
+    0 0 0 var(--bs) var(--ink),
+    0 0 0 var(--bs) var(--shadow);
+}
+html.js [data-reveal]:not(.is-in) .rv-pop {
+  opacity: 0;
+  scale: 0.86;
+}
+html.js [data-reveal]:not(.is-in) .rv-fade {
+  opacity: 0;
+}
+/* after the entrance, devices answer hover quickly */
+.is-settled .rv-lift {
+  transition-duration: 0.18s;
+  transition-delay: 0s;
+  transition-timing-function: var(--ease-out);
+}
+@media (hover: hover) {
+  .frame:hover .is-settled .phone,
+  .frame:hover .is-settled .browser {
+    transform: translate(-3px, -3px);
+  }
+  .frame:hover .is-settled .phone {
+    box-shadow: calc(var(--so) + 3px) calc(var(--so) + 3px) 0 var(--shadow);
+  }
+  .frame:hover .is-settled .browser {
+    box-shadow:
+      0 0 0 var(--bs) var(--ink),
+      calc(var(--so) + 3px) calc(var(--so) + 3px) 0 var(--bs) var(--shadow);
+  }
+  .frame:hover .is-settled .laptop {
+    transform: translate(-3px, -3px);
+    filter: drop-shadow(calc(var(--so) + 3px) calc(var(--so) + 3px) 0 var(--shadow));
+  }
+}
+/* one frame with transitions off, used when a page arrives through a view transition */
+html.rv-instant *,
+html.rv-instant *::before,
+html.rv-instant *::after {
+  transition: none !important;
+}
+
+/* devices drift a little against the scroll */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-float] {
+      animation: float linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    [data-drift] {
+      animation: drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 720px;
+    }
+  }
+}
+@keyframes float {
+  from {
+    translate: 0 calc(var(--f, 14) * 1px);
+  }
+  to {
+    translate: 0 calc(var(--f, 14) * -1px);
+  }
+}
+@keyframes drift {
+  to {
+    translate: 0 calc(var(--drift, -40) * 1px);
+  }
+}
+
+/* ---------- view transitions (landing <-> case study) ----------
+   Only the cover being opened carries names (.vt-on is set from motion.ts), so
+   nothing else on the page takes part. Every named piece keeps its size on both
+   pages and only travels. */
+.vt-on .vt {
+  view-transition-name: var(--vt);
+}
+::view-transition-group(*) {
+  animation-duration: 0.64s;
+  animation-timing-function: var(--ease-move);
+}
+::view-transition-old(root) {
+  animation: vt-fade-out 0.22s ease both;
+}
+::view-transition-new(root) {
+  animation: vt-fade-in 0.4s ease 0.28s both;
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* The header's chip, eyebrow and title travel between the cover's copy and the
+   case-study header in both directions, the title growing or shrinking with it.
+   The eyebrows differ in length ("· 2026" on the case page), so they are not
+   stretched: each keeps its own size, pinned left, and the two cross-fade.
+   They pass over the panel, so they are never cut off on the way. */
+.vt-on .vt-text {
+  view-transition-class: vt-text;
+}
+.vt-on .vt-eyebrow {
+  view-transition-class: vt-text vt-eyebrow;
+}
+.vt-on .cover__panel.vt,
+.vt-on .case__panel.vt,
+.vt-on .cover__panel .vt,
+.vt-on .case__panel .vt {
+  view-transition-class: vt-panel;
+}
+::view-transition-group(*.vt-panel) {
+  z-index: 1;
+}
+/* A scene that is both the cover and its case study's hero (cover-scene.ts
+   hands the run over): the whole canvas travels as one piece, drawn only from
+   the new page, which is live, so the run plays on through the move. */
+.vt-on .scene.vt {
+  view-transition-class: vt-panel vt-scene;
+}
+::view-transition-old(*.vt-scene) {
+  display: none;
+}
+::view-transition-new(*.vt-scene) {
+  animation: none;
+}
+/* The hero's scene draws out to its panel's edges, wider than the cover's card.
+   On the move the canvas travels inside the panel's window (a nested group), so
+   the window is its clip: the sides open and close with the window, corners
+   included, on the same timing, and nothing is drawn past it. On the way back
+   the cover draws out to the window too, for the move only; at rest its clip is
+   the cover's own (Cover.astro). Without nested groups: see [slug].astro. */
+@property --side {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --wide {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+.vt-on .scene.vt {
+  view-transition-group: nearest;
+}
+::view-transition-group-children(panel-checkout),
+::view-transition-group-children(panel-insights),
+::view-transition-group-children(panel-lyrise) {
+  overflow: clip;
+  border-radius: 28px;
+  animation: 0.64s var(--ease-move) both;
+}
+html[data-vt-to='case']::view-transition-group-children(panel-checkout),
+html[data-vt-to='case']::view-transition-group-children(panel-insights),
+html[data-vt-to='case']::view-transition-group-children(panel-lyrise) {
+  animation-name: vt-corners-open;
+}
+html[data-vt-to='home']::view-transition-group-children(panel-checkout),
+html[data-vt-to='home']::view-transition-group-children(panel-insights),
+html[data-vt-to='home']::view-transition-group-children(panel-lyrise) {
+  animation-name: vt-corners-close;
+}
+/* The cover's canvas is drawn past its own box only as far as the window can
+   ever reach: the full width of the browser window, and 224px above and below
+   (the tallest hero panel reaches 176px past the canvas, measured from 390 to
+   1728 wide). Without a limit the browser draws the whole zoomed scene for the
+   move, many screens' worth at a close-up, and on a sharp display it runs out
+   of room and leaves the panel and the scene blank for the trip back
+   (2026-11-19, seen only in a real window at device scale 2). */
+@supports (view-transition-group: nearest) {
+  html:active-view-transition .cover.vt-on .cover__panel > .scene {
+    overflow: visible;
+    clip-path: inset(-224px calc(-0.5 * (100vw - 100%)));
+  }
+}
+::view-transition-group(*.vt-text) {
+  z-index: 2;
+}
+::view-transition-group(you-cursor) {
+  z-index: 10;
+}
+/* The two pictures swap in the middle of the move, not across all of it: where
+   the cover's title wraps onto more lines (600 to 1099px), the two shapes then
+   overlap only briefly. Same timing on both, so identical pixels never dip. */
+::view-transition-old(*.vt-text),
+::view-transition-new(*.vt-text) {
+  animation-duration: 0.26s;
+  animation-delay: 0.17s;
+}
+/* the title's box hugs its lines on both pages, so both pictures scale alike */
+.cover__title.vt-text,
+.head__title.vt-text {
+  width: fit-content;
+}
+::view-transition-old(*.vt-eyebrow),
+::view-transition-new(*.vt-eyebrow) {
+  width: auto;
+  height: 100%;
+}
+/* The colour panel is a window that grows or shrinks over the larger of the two
+   panels at its natural size. Nothing is stretched and the dots stay put. */
+::view-transition-group(panel-checkout),
+::view-transition-group(panel-insights),
+::view-transition-group(panel-lyrise) {
+  overflow: clip;
+}
+/* Corners. In its card the panel is square where it meets the copy and round on
+   the outside; on the case page it is round all the way. The window's corners
+   move between the two with the same timing as the window itself, so nothing
+   snaps at either end. --vt-card-corners is the shape inside the card. */
+:root {
+  --vt-card-corners: 0 27px 27px 0;
+}
+@media (max-width: 1099px) {
+  :root {
+    --vt-card-corners: 27px 27px 0 0;
+  }
+}
+::view-transition-image-pair(panel-checkout),
+::view-transition-image-pair(panel-insights),
+::view-transition-image-pair(panel-lyrise) {
+  overflow: clip;
+  border-radius: 28px;
+  animation: 0.64s var(--ease-move) both;
+}
+html[data-vt-to='case']::view-transition-image-pair(panel-checkout),
+html[data-vt-to='case']::view-transition-image-pair(panel-insights),
+html[data-vt-to='case']::view-transition-image-pair(panel-lyrise) {
+  animation-name: vt-corners-open;
+}
+html[data-vt-to='home']::view-transition-image-pair(panel-checkout),
+html[data-vt-to='home']::view-transition-image-pair(panel-insights),
+html[data-vt-to='home']::view-transition-image-pair(panel-lyrise) {
+  animation-name: vt-corners-close;
+}
+@keyframes vt-corners-open {
+  from {
+    border-radius: var(--vt-card-corners);
+  }
+  to {
+    border-radius: 28px;
+  }
+}
+@keyframes vt-corners-close {
+  from {
+    border-radius: 28px;
+  }
+  to {
+    border-radius: var(--vt-card-corners);
+  }
+}
+/* Where the cover's panel is the taller of the two (stacked layouts), the picture
+   ends before the window does. The window carries the panel's own colour and dot
+   grid, lined up with the picture, so that strip is never empty. */
+::view-transition-image-pair(panel-checkout) {
+  --vt-panel: var(--green);
+  --vt-dot: var(--green-dot);
+}
+::view-transition-image-pair(panel-insights) {
+  --vt-panel: var(--yellow);
+  --vt-dot: var(--yellow-dot);
+}
+::view-transition-image-pair(panel-lyrise) {
+  --vt-panel: var(--cream);
+  --vt-dot: var(--cream-dot);
+}
+::view-transition-image-pair(panel-checkout),
+::view-transition-image-pair(panel-insights),
+::view-transition-image-pair(panel-lyrise) {
+  background: radial-gradient(circle, var(--vt-dot) 1.25px, transparent 1.8px) 3px 6px / 42px 42px var(--vt-panel);
+}
+/* The case-study panel is the picture inside that window. Its own rounded
+   corners would show through the window's square ones, so on the way in it is
+   captured square. On the way out it keeps its corners: the page holds that last
+   frame on screen while the landing page is prepared, so squaring them there
+   shows as a flash of sharp corners. The window's own colour fills in behind them. */
+html[data-vt-to='case']:active-view-transition .case.vt-on .case__panel.vt {
+  border-radius: 0;
+}
+::view-transition-old(panel-checkout),
+::view-transition-old(panel-insights),
+::view-transition-old(panel-lyrise),
+::view-transition-new(panel-checkout),
+::view-transition-new(panel-insights),
+::view-transition-new(panel-lyrise) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-vt-to='case']::view-transition-old(panel-checkout),
+html[data-vt-to='case']::view-transition-old(panel-insights),
+html[data-vt-to='case']::view-transition-old(panel-lyrise),
+html[data-vt-to='home']::view-transition-new(panel-checkout),
+html[data-vt-to='home']::view-transition-new(panel-insights),
+html[data-vt-to='home']::view-transition-new(panel-lyrise) {
+  display: none;
+}
+/* The typeface, colours and people on a case-study hero exist on that page only.
+   They take no part in the move: once the panel has nearly finished opening they
+   rise into place one after another, and they are gone before it starts to close. */
+html[data-vt-to='case']::view-transition-new(kit-people),
+html[data-vt-to='case']::view-transition-new(kit-type),
+html[data-vt-to='case']::view-transition-new(kit-colors),
+html[data-vt-to='case']::view-transition-new(kit-note) {
+  animation: vt-kit-in 0.5s var(--ease-out) 0.4s both;
+}
+html[data-vt-to='case']::view-transition-new(kit-type) {
+  animation-delay: 0.46s;
+}
+html[data-vt-to='case']::view-transition-new(kit-colors) {
+  animation-delay: 0.52s;
+}
+html[data-vt-to='case']::view-transition-new(kit-note) {
+  animation-delay: 0.5s;
+}
+html[data-vt-to='home']::view-transition-old(kit-people),
+html[data-vt-to='home']::view-transition-old(kit-type),
+html[data-vt-to='home']::view-transition-old(kit-colors),
+html[data-vt-to='home']::view-transition-old(kit-note) {
+  animation: vt-fade-out 0.12s linear both;
+}
+/* Back to the landing page from further down a case study (shrinkInto in
+   motion.ts): the page that was on screen shrinks into its cover's card, above
+   the landing page, which fades in around it. Both are animated from the script. */
+html[data-vt-mode='shrink']::view-transition-old(root),
+html[data-vt-mode='shrink']::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-vt-mode='shrink']::view-transition-old(root) {
+  z-index: 1;
+  overflow: clip;
+  transform-origin: 0 0;
+  object-fit: none;
+  object-position: 0 0;
+}
+/* Back from further down a case study (rewindToTop in motion.ts): the page zooms
+   out to a plain sheet, the card colour of a cover's copy side, on the dotted
+   page, and glides up to its top. The dots sit on html, fixed to the window at
+   the landing page's offset (--desk-y), so they are the same dots the landing
+   page shows when it appears. The body draws its own round box; .rewind-sheet
+   covers its dots with the card colour as it zooms out. */
+html.rewinding {
+  background: radial-gradient(circle, var(--dot) 1.25px, transparent 1.8px) -21px var(--desk-y, 3px) / 42px 42px
+    fixed var(--page);
+}
+html.rewinding body {
+  position: relative;
+  isolation: isolate;
+}
+html.rewound body {
+  background: none;
+}
+.rewind-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--card);
+  pointer-events: none;
+}
+html.rewinding .you {
+  opacity: 0;
+}
+/* Then the transition: the sheet closes into the cover's card (the card is
+   named only for this, html[data-vt-mode='rewind']). The window carries the
+   card colour, line and corners; the card's own picture (summary, button, note)
+   fades in as it lands. The page behind cross-fades evenly, so the dots, which
+   are the same on both sides, hold still. */
+html[data-vt-mode='rewind'] .cover.vt-on .cover__card {
+  view-transition-name: vt-sheet;
+}
+html[data-vt-mode='rewind']::view-transition-old(root) {
+  animation: vt-fade-out 0.4s ease both;
+}
+html[data-vt-mode='rewind']::view-transition-new(root) {
+  animation: vt-fade-in 0.4s ease both;
+}
+::view-transition-image-pair(vt-sheet) {
+  overflow: clip;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  animation: vt-sheet-corners 0.64s var(--ease-move) both;
+}
+@keyframes vt-sheet-corners {
+  from {
+    border-radius: var(--vt-sheet-r, 22px);
+  }
+  to {
+    border-radius: 28px;
+  }
+}
+::view-transition-old(vt-sheet) {
+  display: none;
+}
+::view-transition-new(vt-sheet) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+  mix-blend-mode: normal;
+  animation: vt-fade-in 0.24s ease 0.4s both;
+}
+@keyframes vt-kit-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  /* The page-change pieces are not matched by `*`: without this the cover still
+     travelled into its case study and back (audit 2026-11-19, finding 12). The
+     new page is simply shown. */
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(*) {
+    display: none;
+  }
+}

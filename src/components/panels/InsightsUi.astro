@@ -1,0 +1,841 @@
+---
+// The Insights screen on the animated cover, built as live markup at the
+// app's own size (390 x 844) and scaled to the phone, so every crop is sharp
+// and every part can move on its own. As served it is the handed-off redesign
+// ("Your expenses", Figma 6:42747 in 7VlGwdvDSobgXw0vZizNEd). With
+// look="before" it is the previous screen ("Your Insights", Figma 1:44569),
+// drawn by CSS alone (.ui--before) for the left side of the cover's compare.
+// insights-scene.ts puts the pieces marked data-k into the previous screen
+// and plays them back into this state, part by part. Both sides show the same
+// content: July 2025, 21,796.43 EGP, the same spending line, the same 18
+// expenses and the same categories.
+// Everything here is markup and inline SVG: no image of the screen or of any
+// part of it. The dust (insights-dust.ts) is drawn from the white bar's and the
+// old picker bar's shapes.
+import '@fontsource-variable/raleway';
+import raleway from '@fontsource-variable/raleway/files/raleway-latin-wght-normal.woff2?url';
+import statusRaw from '../../assets/checkout-scene/status.svg?raw';
+import * as ic from './insights-icons';
+
+interface Props {
+  alt: string;
+  look?: 'before' | 'after';
+}
+const { alt, look = 'after' } = Astro.props;
+const before = look === 'before';
+// the Checkout cover's status bar, in white
+const status = statusRaw.replaceAll('#2C2C84', '#fff').replaceAll('#2c2c84', '#fff');
+
+/** one letter that can fold to nothing or open to its width (spaces kept) */
+const letters = (word: string, prefix: string) =>
+  [...word].map((ch, i) => ({ k: `${prefix}${i + 1}`, ch: ch === ' ' ? ' ' : ch }));
+const titleOld = letters('Insights', 't');
+const titleNew = letters('expenses', 'u');
+// the transactions link, as two styles, and the list heading it becomes
+const linkOver = letters('over ', 'a');
+const linkCount = letters('18 transactions', 'c');
+const linkNew = letters('Your expenses (18)', 'b');
+
+const expenses = [
+  { k: 'r1', icon: ic.food, tag: ic.tagSms, name: 'Maine', cat: 'Food & dining', amt: '234', date: '05 Jul, 2025' },
+  { k: 'r2', icon: ic.food, tag: ic.tagFlash, name: 'Maine', cat: 'Food & dining', amt: '234', date: '05 Jul, 2025' },
+  { k: 'r3', icon: ic.entertainment, tag: ic.tagYou, name: 'Spotify subscription', cat: 'Entertainment', amt: '70', date: '04 Jul, 2025' },
+];
+const categories = [
+  { icon: ic.food, name: 'Food & Dining', amt: '8,745 EGP', share: '36% of expenses' },
+  { icon: ic.installments, name: 'Installments', amt: '6,058 EGP', share: '28% of expenses' },
+  { icon: ic.electricity, name: 'Electricity', amt: '3,283 EGP', share: '17% of expenses' },
+];
+// the y axis: 300 to 0, one grid line each (6:42764 to 6:42776)
+const grid = [8, 67.3, 126.7, 186];
+const yLabels = ['300', '200', '100', '0'];
+const k = (key: string) => (before ? undefined : key);
+---
+
+<link rel="preload" as="font" type="font/woff2" href={raleway} crossorigin />
+<div class:list={['ui', { 'ui--before': before }]} role="img" aria-label={alt} data-still={before ? '' : undefined}>
+  <div class="ui__in">
+    <div class="bg" data-k={k('bg')}></div>
+    <div class="sbar" set:html={status} />
+
+    <span class="back" set:html={ic.chevLeft} />
+    <p class="ttl">
+      Your <span class="word word--old">{titleOld.map((l) => <i data-k={k(l.k)}>{l.ch}</i>)}</span><span class="word word--new"
+        >{titleNew.map((l) => <i data-k={k(l.k)}>{l.ch}</i>)}</span
+      >
+    </p>
+    <span class="gear" data-k={k('gear')} set:html={ic.gear} />
+
+    <div class="picker">
+      {/* the redesign's glass picker, hidden on the previous screen; it shows
+          under the dust the moment the old bar starts to turn (insights-dust.ts) */}
+      <span class="picker__glass" data-k={k('pickGlass')} />
+      <span class="picker__old" data-k={k('pickOld')} />
+      {!before && <canvas class="pdust" data-pdust data-k="pdust" aria-hidden="true"></canvas>}
+      <span class="picker__chev" set:html={ic.chevLeft} />
+      <span class="picker__mid">
+        <b class="picker__txt" data-k={k('pickTxt')}>July 2025</b>
+        <span class="picker__ic" set:html={ic.sliders} />
+      </span>
+      <span class="picker__chev picker__chev--r" set:html={ic.chevLeft} />
+    </div>
+
+    {/* everything under the picker scrolls as one (the scene scrolls it up to
+        the categories after the bottom bar's dust); the title and the picker
+        stay put, and the port fades what passes up under the picker */}
+    <div class="port">
+    <div class="scroll" data-k={k('scroll')}>
+    <p class="spent" data-k={k('spent')}>You spent</p>
+    <p class="amt" data-k={k('amt')}><b>21,796</b><b class="amt__dec">.43 EGP</b></p>
+
+    <div class="chart" data-k={k('chart')}>
+      <svg class="chart__grid" viewBox="0 0 321 218" preserveAspectRatio="none" aria-hidden="true">
+        {grid.map((y) => <rect x="0" y={y} width="321" height="1" />)}
+      </svg>
+      <svg class="chart__plot" viewBox="0 0 321 189" aria-hidden="true">
+        <path d={ic.spendLine} data-k={k('line')} />
+      </svg>
+      {yLabels.map((t, i) => <span class="chart__y" style={`top:${grid[i] - 4}px`}>{t}</span>)}
+      <span class="chart__x" data-k={k('xl')}><i style="left:43px">5</i><i style="left:150px">15</i><i style="left:310px">30</i></span>
+    </div>
+
+    <p class="link" data-k={k('link')}>
+      <span class="link__over">{linkOver.map((l) => <i data-k={k(l.k)}>{l.ch}</i>)}</span><span class="link__count"
+        >{linkCount.map((l) => <i data-k={k(l.k)}>{l.ch}</i>)}<i class="link__chev" data-k={k('cCh')} set:html={ic.chevRight} /></span
+      ><span class="link__new">{linkNew.map((l) => <i data-k={k(l.k)}>{l.ch}</i>)}</span>
+    </p>
+    <p class="viewall" data-k={k('viewAll')}>View all</p>
+
+    <div class="exp" data-k={k('exp')}>
+      {
+        expenses.map((e, i) => (
+          <div class="row" data-k={k(e.k)} style={`top:${16 + i * 80}px`}>
+            <span class="row__ic">
+              <span set:html={e.icon} />
+              <span class="row__tag" set:html={e.tag} />
+            </span>
+            <span class="row__l">
+              <b>{e.name}</b>
+              <small>{e.cat}</small>
+            </span>
+            <span class="row__r">
+              <b>
+                {e.amt}
+                <em>EGP</em>
+              </b>
+              <small>{e.date}</small>
+            </span>
+          </div>
+        ))
+      }
+    </div>
+
+    {/* the previous screen's white sheet; in the redesign the categories sit under the expenses, below the fold */}
+    <div class="cats" data-k={k('cats')}>
+      <div class="cats__old" data-k={k('catsOld')}>
+        <p class="cats__head"><b>Your categories (6)</b><b class="cats__all">View all</b></p>
+        {
+          categories.map((c, i) => (
+            <div class="cat" style={`top:${75 + i * 96}px`}>
+              <span class="cat__ic" set:html={c.icon} />
+              <b class="cat__name">{c.name}</b>
+              <span class="cat__r">
+                <span>{c.amt}</span>
+                <b>{c.share}</b>
+              </span>
+            </div>
+          ))
+        }
+      </div>
+      {/* the redesign's categories (Figma 6:52781), swapped in for the white
+          sheet while it is below the fold; the scroll brings them up */}
+      <div class="cats__new" data-k={k('catsNew')}>
+        <p class="cn__head">Your categories (6)</p>
+        {
+          categories.map((c, i) => (
+            <div class="cn" style={`top:${35 + i * 87}px`}>
+              <span class="cn__ic" set:html={c.icon} />
+              <span class="cn__name">{c.name}</span>
+              <span class="cn__r">
+                <span>{c.amt}</span>
+                <small>{c.share.replace('of expenses', 'of total')}</small>
+              </span>
+            </div>
+          ))
+        }
+        <p class="cn__all">View all<span set:html={ic.chevLeft} /></p>
+      </div>
+    </div>
+    </div>
+    </div>
+
+    {/* the redesign's glass bar, there from the start, under the previous screen's white bar */}
+    <div class="glass" aria-hidden="true"></div>
+    <div class="white" data-k={k('white')}></div>
+    {!before && <canvas class="dust" data-dust data-k="dust" aria-hidden="true"></canvas>}
+    <span class="cta" data-k={k('btn')}>Add expense</span>
+    <span class="mic" set:html={ic.mic} />
+  </div>
+</div>
+
+<style>
+  /* the dust's clock and the background's top colour, animated by the scene */
+  @property --dust {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 1;
+  }
+  @property --top {
+    syntax: '<color>';
+    inherits: false;
+    initial-value: #151533;
+  }
+  .ui {
+    position: absolute;
+    inset: 0;
+    container-type: inline-size;
+    overflow: hidden;
+    background: #2c2c84;
+  }
+  .ui__in {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 390px;
+    height: 844px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    transform: scale(tan(atan2(100cqw, 390px)));
+    color: #fff;
+    font: 500 16px/1.4 'Raleway Variable', var(--font-body), sans-serif;
+    font-variant-numeric: lining-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  .ui__in > * {
+    position: absolute;
+    margin: 0;
+  }
+  .ui :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  b {
+    font-weight: 600;
+  }
+  i {
+    font-style: normal;
+  }
+
+  /* ---------- the redesign, as served (the rest frame) ----------
+     (no class names the site uses globally: .status and .btn are taken) */
+  .bg {
+    --top: #151533;
+    inset: 0;
+    background: linear-gradient(180deg, var(--top) 0px, #2c2c84 560px);
+  }
+  .sbar {
+    top: 0;
+    left: 0;
+    width: 390px;
+    height: 46px;
+  }
+  .back {
+    left: 23px;
+    top: 64px;
+    width: 10px;
+    height: 20px;
+    color: #fff;
+  }
+  .ttl {
+    left: 0;
+    top: 59px;
+    width: 390px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 30px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  /* a letter that folds to nothing or opens to its width */
+  .word i,
+  .link i {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    max-width: 0.62em;
+  }
+  .word--old i {
+    max-width: 0;
+  }
+  .gear {
+    left: 351px;
+    top: 63px;
+    width: 22px;
+    height: 22px;
+  }
+  .picker {
+    z-index: 1; /* over what scrolls up under it */
+    left: 16px;
+    top: 103px;
+    width: 358px;
+    height: 50px;
+  }
+  .picker > * {
+    position: absolute;
+  }
+  .picker__glass,
+  .picker__old {
+    inset: 0;
+    border-radius: 12px;
+  }
+  .picker__glass {
+    background-color: rgb(200 209 255 / 0.08);
+    /* frosted, like the bottom bar: what scrolls up under it blurs */
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  /* the previous screen's picker bar; in the redesign it has turned to dust */
+  .picker__old {
+    background-color: rgb(39 39 108);
+    box-shadow: inset 0 0 0 1px rgb(17 17 26 / 0.5);
+    opacity: 0;
+  }
+  /* the picker's dust: the screen's top 180 px (the picker sits at 16, 103) */
+  .pdust {
+    --dust: 1;
+    left: -16px;
+    top: -103px;
+    width: 390px;
+    height: 180px;
+    pointer-events: none;
+  }
+  .picker__chev {
+    left: 16px;
+    top: 17px;
+    width: 8px;
+    height: 16px;
+    color: rgb(255 255 255 / 0.6);
+  }
+  .picker__chev--r {
+    left: 334px;
+    opacity: 0.3;
+    transform: scaleX(-1);
+  }
+  .picker__mid {
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+  }
+  .picker__txt {
+    font-size: 18px;
+    line-height: 30px;
+  }
+  .picker__ic {
+    width: 20px;
+    height: 20px;
+  }
+  .spent {
+    left: 16.5px;
+    top: 185px;
+    color: #c8d1ff;
+    font-weight: 400;
+    line-height: 26.6px;
+    opacity: 0.8;
+  }
+  .amt {
+    left: 16.5px;
+    top: 214px;
+    display: flex;
+    align-items: baseline;
+    height: 50px;
+    font-weight: 700;
+    font-size: 36px;
+    line-height: 50px;
+    white-space: nowrap;
+    transform-origin: 0 0;
+  }
+  .amt b {
+    font-weight: 700;
+  }
+  .amt__dec {
+    font-size: 20px;
+  }
+  .chart {
+    left: 16.5px;
+    top: 280px;
+    width: 357px;
+    height: 218px;
+    color: #c8d1ff;
+  }
+  .chart > * {
+    position: absolute;
+  }
+  .chart__grid {
+    left: 0;
+    top: 0;
+    width: 321px !important;
+    height: 218px !important;
+    fill: currentColor;
+    opacity: 0.12;
+  }
+  .chart__plot {
+    left: 0;
+    top: 0;
+    width: 321px !important;
+    height: 189px !important;
+    overflow: visible;
+  }
+  .chart__plot path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .chart__y {
+    left: 329px;
+    font-size: 14px;
+    line-height: 10px;
+  }
+  .chart__x {
+    left: 0;
+    top: 198px;
+    width: 321px;
+    height: 20px;
+    font-size: 12px;
+    line-height: 20px;
+    transform-origin: 50% 0;
+    transform: scaleY(0);
+  }
+  .chart__x i {
+    position: absolute;
+    translate: -50% 0;
+  }
+  /* the list heading; before the redesign, the transactions link under the total */
+  .link {
+    left: 16px;
+    top: 514px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 27px;
+    white-space: nowrap;
+    transform-origin: 0 0;
+  }
+  .link__over i,
+  .link__count i {
+    max-width: 0;
+  }
+  .link__over {
+    font-weight: 500;
+  }
+  .link__count {
+    color: #cbf15e;
+    font-weight: 700;
+  }
+  /* the chevron and the gap before it fold together */
+  .link__chev {
+    width: 14px;
+    height: 27px;
+    padding: 7px 0 0 6px;
+    box-sizing: border-box;
+  }
+  .link .link__chev {
+    max-width: 0;
+  }
+  .link__chev :global(svg) {
+    height: 14px !important;
+  }
+  .viewall {
+    left: 314px;
+    top: 514px;
+    font-weight: 600;
+    line-height: 27px;
+  }
+  .exp {
+    left: 16px;
+    top: 549px;
+    width: 358px;
+    height: 260px;
+    overflow: hidden;
+    border-radius: 16px;
+    background: rgb(200 209 255 / 0.08);
+  }
+  .row {
+    position: absolute;
+    left: 16px;
+    width: 326px;
+    height: 68px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    will-change: transform, opacity;
+  }
+  .row__ic {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgb(200 209 255 / 0.28);
+  }
+  .row__ic > span {
+    position: absolute;
+    inset: 0;
+  }
+  .row__ic .row__tag {
+    inset: auto;
+    left: 28px;
+    top: 28px;
+    width: 20px;
+    height: 20px;
+  }
+  .row__l,
+  .row__r {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 22px;
+  }
+  .row__l {
+    flex: 1;
+    min-width: 0;
+  }
+  .row__l b,
+  .row__r b {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row__l small,
+  .row__r small {
+    color: #c8d1ff;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .row__r {
+    flex: none;
+    width: 86px;
+  }
+  .row__r b {
+    text-align: right;
+    padding-right: 0;
+  }
+  .row__r em {
+    margin-left: 4px;
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  /* the scrolling part: the port stays, the scroll moves inside it */
+  .port,
+  .scroll {
+    inset: 0;
+  }
+  .port {
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 108px, #000 160px);
+    mask-image: linear-gradient(to bottom, transparent 108px, #000 160px);
+  }
+  .scroll {
+    position: absolute;
+    transform: translateY(0px);
+  }
+  .scroll > * {
+    position: absolute;
+    margin: 0;
+  }
+  /* the previous screen's white sheet: in the redesign it is below the fold */
+  .cats {
+    left: 0;
+    top: 529px;
+    width: 390px;
+    height: 360px;
+    transform: translateY(328px);
+  }
+  .cats > * {
+    position: absolute;
+    margin: 0;
+  }
+  .cats__old {
+    inset: 0;
+    border-radius: 30px 30px 0 0;
+    background: #fff;
+    color: #11111a;
+    opacity: 0;
+  }
+  .cats__old > * {
+    position: absolute;
+    margin: 0;
+  }
+  .cats__new {
+    left: 16px;
+    top: 0;
+    width: 358px;
+    height: 342px;
+  }
+  .cats__new > * {
+    position: absolute;
+    margin: 0;
+    left: 0;
+    width: 358px;
+  }
+  .cn__head {
+    top: 0;
+    font-weight: 600;
+    line-height: 27px;
+  }
+  .cn {
+    height: 79px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+    box-sizing: border-box;
+    border-radius: 12px;
+    background: rgb(200 209 255 / 0.08);
+  }
+  .cn__ic {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgb(200 209 255 / 0.2);
+  }
+  .cn__ic :global(svg) {
+    width: 32px;
+    height: 32px;
+    margin: 6px;
+  }
+  .cn__name {
+    flex: 1;
+    font-weight: 500;
+  }
+  .cn__r {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .cn__r span {
+    font-size: 18px;
+    line-height: 26.6px;
+  }
+  .cn__r small {
+    color: #c8d1ff;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .cn__all {
+    top: 296px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 12px;
+    background: rgb(200 209 255 / 0.08);
+    font-weight: 500;
+  }
+  .cn__all span {
+    width: 16px;
+    height: 16px;
+    transform: rotate(-90deg);
+  }
+  .cats__head {
+    left: 16px;
+    right: 16px;
+    top: 24px;
+    display: flex;
+    justify-content: space-between;
+    line-height: 27px;
+  }
+  .cats__all {
+    color: #4a4ac6;
+  }
+  .cat {
+    left: 16px;
+    width: 358px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: inset 0 -1px 0 #f3f2f2;
+  }
+  .cat__ic {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #d6ebfa;
+  }
+  .cat__ic :global(svg) {
+    width: 44px;
+    height: 44px;
+    margin: 6px;
+  }
+  .cat__name {
+    flex: 1;
+    font-weight: 500;
+  }
+  .cat__r {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .cat__r span {
+    color: #434547;
+  }
+  .cat__r b {
+    font-weight: 500;
+  }
+  /* the redesign's bottom bar: navy at 20% over a blur of what is under it
+     (Figma glass, blur 12, light from the top left) */
+  .glass {
+    left: 0;
+    top: 749px;
+    width: 390px;
+    height: 95px;
+    /* the screen's own corner radius (0.121 / 0.925 of 390): Chrome draws a
+       backdrop blur square past an ancestor's rounded clip */
+    border-radius: 0 0 51px 51px;
+    background: rgb(44 44 132 / 0.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      inset 1px 0 0 rgb(255 255 255 / 0.06);
+  }
+  /* the previous screen's white bar; in the redesign it has turned to dust.
+     Same box as the glass bar (Figma 6:42890), so a drag across the compare
+     changes only its fill */
+  .white {
+    left: 0;
+    top: 749px;
+    width: 390px;
+    height: 95px;
+    background: #fff;
+    opacity: 0;
+  }
+  /* the dust: drawn from the white bar's shape (insights-dust.ts), over the
+     bar and the 317 px above it */
+  .dust {
+    --dust: 1;
+    left: 0;
+    top: 432px;
+    width: 390px;
+    height: 412px;
+    pointer-events: none;
+  }
+  .cta {
+    left: 16px;
+    top: 761px;
+    width: 270px;
+    height: 51px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background-color: #cbf15e;
+    color: #2c2c84;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .mic {
+    left: 298px;
+    top: 761px;
+    width: 76px;
+    height: 51px;
+    border-radius: 10px;
+    background:
+      radial-gradient(90% 120% at 30% 25%, rgb(190 234 255 / 0.8), rgb(156 197 255 / 0.8) 55%, rgb(174 175 255 / 0.8));
+  }
+
+  /* ---------- the previous screen (look="before"), and the scene's starting state ----------
+     Every value here is LOOK.before in insights-scene.ts; keep the two the same. */
+  .ui--before .bg {
+    --top: #2c2c84;
+  }
+  .ui--before .word--old i {
+    max-width: 0.62em;
+  }
+  .ui--before .word--new i {
+    max-width: 0;
+  }
+  .ui--before .gear {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  .ui--before .picker__glass {
+    opacity: 0;
+  }
+  .ui--before .picker__old {
+    opacity: 1;
+  }
+  .ui--before .picker__txt {
+    font-size: 16px;
+  }
+  .ui--before .spent {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  .ui--before .amt {
+    transform: translate(76px, -26px) scale(1.11);
+  }
+  .ui--before .chart {
+    color: #ffffff;
+  }
+  .ui--before .chart__plot path {
+    stroke-width: 2px;
+  }
+  .ui--before .chart__x {
+    transform: scaleY(1);
+  }
+  .ui--before .link {
+    transform: translate(74px, -277px) scale(1.25);
+  }
+  .ui--before .link__over i,
+  .ui--before .link__count i {
+    max-width: 0.62em;
+  }
+  .ui--before .link .link__chev {
+    max-width: 14px;
+  }
+  .ui--before .link__new i {
+    max-width: 0;
+  }
+  .ui--before .viewall {
+    opacity: 0;
+  }
+  .ui--before .exp {
+    height: 32px;
+    opacity: 0.001;
+  }
+  .ui--before .row {
+    opacity: 0.001;
+    transform: translateY(0px) scale(1);
+  }
+  .ui--before .cats {
+    transform: translateY(0px);
+  }
+  .ui--before .cats__old {
+    opacity: 1;
+  }
+  .ui--before .cats__new {
+    opacity: 0;
+  }
+  .ui--before .white {
+    opacity: 1;
+  }
+  .ui--before .cta {
+    background-color: #2c2c84;
+    color: #fff;
+    font-size: 16px;
+  }
+</style>

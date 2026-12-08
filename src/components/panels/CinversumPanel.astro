@@ -1,0 +1,53 @@
+---
+import Phone from '../Phone.astro';
+import home from '../../assets/screens/cinversum-home.png';
+import vibe from '../../assets/screens/cinversum-vibe-search.png';
+import { sideProjects } from '../../data/site';
+
+const [cozy, slow, tense] = sideProjects.cinversum.moods;
+---
+
+<div class="canvas" style="--cw:658;--ch:420;--mcw:350;--mch:368;--gy:0">
+  <Phone
+    pos="--x:142;--y:22;--w:172;--mx:44;--my:28;--mw:137.6"
+    sh={0.0407}
+    src={home}
+    alt="Cinversum home screen with a featured film"
+    delay={100}
+    float={8}
+  />
+  <Phone
+    pos="--x:344;--y:42;--w:172;--mx:190;--my:50;--mw:137.6"
+    sh={0.0407}
+    src={vibe}
+    alt="Cinversum search results for the mood slow burn sci-fi"
+    delay={200}
+    float={16}
+  />
+  <span class="at sticker mood rv-pop" style="--x:40;--y:70;--mx:6;--my:168;--r:6deg;--d:480ms;--b:0s"
+    >{cozy}</span
+  >
+  <span
+    class="at sticker mood rv-pop"
+    style="--x:522;--y:150;--mx:236;--my:8;--r:-5deg;--d:560ms;--b:-1.6s">{slow}</span
+  >
+  <span
+    class="at sticker mood rv-pop"
+    style="--x:52;--y:300;--mx:62;--my:326;--r:3deg;--d:640ms;--b:-3.1s">{tense}</span
+  >
+</div>
+
+<style>
+  /* mood chips float gently while the tile is on screen */
+  :global(.is-live) .mood {
+    animation: bob 4.6s ease-in-out var(--b, 0s) infinite alternate;
+  }
+  @keyframes bob {
+    from {
+      translate: 0 -3px;
+    }
+    to {
+      translate: 0 4px;
+    }
+  }
+</style>

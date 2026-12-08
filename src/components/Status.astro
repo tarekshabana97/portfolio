@@ -1,0 +1,13 @@
+---
+import type { Status } from '../data/site';
+interface Props {
+  status: Status;
+  style?: string;
+  class?: string;
+}
+const { status, style, class: cls } = Astro.props;
+---
+
+<span class:list={['status', { 'status--hollow': !status.filled }, cls]} style={style}>
+  <i aria-hidden="true"></i>{status.label}
+</span>

@@ -1,0 +1,80 @@
+:root {
+  /* surfaces */
+  --page: #f6f4ee;
+  /* the page's dot grid (body, the landing page's still layer under the covers,
+     the rewind backdrop): the Figma-canvas dot at 40% strength over the page, so
+     it reads as a grid when looked for and stays out of the way of body text
+     (Tarek, 2026-11-18). One token, so every place the page grid is drawn
+     changes together and no seam shows between them. The colour panels keep
+     their own dots (--green-dot and the rest). */
+  --dot-ink: #cbc6b8;
+  --dot-strength: 40%;
+  --dot: color-mix(in srgb, var(--dot-ink) var(--dot-strength), var(--page));
+  --card: #fffdf8;
+  --line: #e6e0d0;
+  --bubble-line: #e2ddcf;
+
+  /* ink */
+  --ink: #1c1b17;
+  --ink-2: #4a473f;
+  --muted: #6b675c;
+  --faint: #8a8678;
+
+  /* palette (the four swatches in the hero) */
+  /* Each panel's dots are its Figma dot at 60% over the panel colour, so with
+     the page grid quieter (--dot-strength) the panels do not read heavier than
+     the page beside them. Every panel grid (covers and their bands, heroes,
+     case-page boards, the view-transition window) reads these tokens, so the
+     cover to hero move shows one grid. */
+  --panel-dot-strength: 60%;
+  --green: #2f5d4a;
+  --green-deep: #1d3b2f;
+  --green-dot: color-mix(in srgb, #3f7560 var(--panel-dot-strength), var(--green));
+  --yellow: #f2c94c;
+  --yellow-deep: #b8922a;
+  --yellow-dot: color-mix(in srgb, #d9ae2e var(--panel-dot-strength), var(--yellow));
+  --cream: #ece3cb;
+  --cream-deep: #b9aa82;
+  --cream-dot: color-mix(in srgb, #d2c5a0 var(--panel-dot-strength), var(--cream));
+  --pale: #f6e8bd;
+  --pale-deep: #d6c489;
+  --pale-dot: color-mix(in srgb, #e0d09a var(--panel-dot-strength), var(--pale));
+
+  /* canvas artifacts */
+  --blue: #0d99ff;
+  --purple: #7b61ff;
+  --purple-soft: #b9a8ff;
+
+  /* type */
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  /* Poppins for all body and label text since 2026-11-19 (Tarek); the mono
+     token stays so the labels can be set apart again later. */
+  --font-body: Poppins, system-ui, sans-serif;
+  --font-mono: Poppins, system-ui, sans-serif;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* settles with a very small overshoot */
+  --ease-pop: cubic-bezier(0.25, 1.18, 0.4, 1);
+  --ease-move: cubic-bezier(0.5, 0, 0.1, 1);
+
+  --gutter: 48px;
+  /* vertical rhythm of the landing page: between sections, and between tiles inside one */
+  --section-gap: 120px;
+  --stack-gap: 56px;
+}
+
+@media (max-width: 1099px) {
+  :root {
+    --gutter: 32px;
+    --section-gap: 96px;
+    --stack-gap: 48px;
+  }
+}
+@media (max-width: 599px) {
+  :root {
+    --gutter: 20px;
+    --section-gap: 72px;
+    --stack-gap: 40px;
+  }
+}

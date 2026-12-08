@@ -1,0 +1,18 @@
+# Cloudflare Workers static assets reads this file and does not serve it.
+# Docs: https://developers.cloudflare.com/workers/static-assets/headers/
+
+# Keep the workers.dev preview addresses out of search results. The rule only
+# matches *.workers.dev hosts (the main preview and version previews such as
+# abc123-tarekshabana.<subdomain>.workers.dev), so https://tarekshabana.com
+# stays indexable with no change here.
+https://:worker.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex
+
+# Files under /_astro/ have a content hash in their name, so a new build gives
+# them a new address. They can be cached for a year.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

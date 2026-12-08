@@ -1,0 +1,95 @@
+---
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource/poppins/400.css';
+import '@fontsource/poppins/500.css';
+import '@fontsource/poppins/600.css';
+import '@fontsource/poppins/700.css';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import bricolage from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url';
+import poppins400 from '@fontsource/poppins/files/poppins-latin-400-normal.woff2?url';
+import poppins500 from '@fontsource/poppins/files/poppins-latin-500-normal.woff2?url';
+import poppins600 from '@fontsource/poppins/files/poppins-latin-600-normal.woff2?url';
+import poppins700 from '@fontsource/poppins/files/poppins-latin-700-normal.woff2?url';
+import Nav from '../components/Nav.astro';
+import SeoMeta from '../components/SeoMeta.astro';
+import { site } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+const { title = site.title, description = site.description, noindex = false } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <SeoMeta title={title} description={description} noindex={noindex} />
+    <meta name="theme-color" content="#f6f4ee" />
+    <link rel="preload" as="font" type="font/woff2" href={bricolage} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={poppins400} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={poppins500} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={poppins600} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={poppins700} crossorigin />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      // A reload puts the page back where it was at once. The router restores the
+      // saved position as it starts, and with the page's smooth scrolling that was
+      // a glide down from the top, through every cover on the way (audit
+      // 2026-11-19, finding 6). Smooth scrolling comes back once the page is in.
+      document.documentElement.style.scrollBehavior = 'auto';
+      document.addEventListener(
+        'astro:page-load',
+        function () {
+          document.documentElement.style.removeProperty('scroll-behavior');
+        },
+        { once: true },
+      );
+    </script>
+    <ClientRouter />
+  </head>
+  <body>
+    <Nav />
+    <main>
+      <slot />
+    </main>
+    <footer class="footer">{site.footer}</footer>
+    <!-- The visitor's own cursor, drawn as a Figma multiplayer cursor (mouse only). -->
+    <div class="you" aria-hidden="true" transition:persist="you-cursor">
+      <svg class="you__arrow" viewBox="-1 -1 15 22"><path d="M0 0v16.5l4.4-3.9 3.2 7 2.8-1.2-3.1-6.8H13z"></path></svg>
+      <!-- over anything clickable: a pointing hand, the fingertip on the pointer -->
+      <svg class="you__hand" viewBox="0 0 18 22"
+        ><path
+          d="M7 1c.9 0 1.6.7 1.6 1.6v5.8c.4-.3.8-.4 1.3-.4.7 0 1.3.4 1.5 1 .4-.3.8-.4 1.3-.4.8 0 1.4.5 1.5 1.2.3-.2.7-.3 1.1-.3.9 0 1.6.7 1.6 1.6v4.1c0 3.2-2.3 5.8-5.5 5.8h-1.1c-1.9 0-3.3-.8-4.4-2.3l-3.3-4.5c-.5-.7-.4-1.7.3-2.2.7-.5 1.6-.4 2.2.2l.3.4V2.6C5.4 1.7 6.1 1 7 1z"
+        ></path><path class="you__crease" d="M8.6 8.4v3.4M11.4 9v3M14.2 9.8v2.6"></path></svg
+      >
+      <b>you</b>
+    </div>
+    <script>
+      import '../scripts/motion.ts';
+    </script>
+  </body>
+</html>
+
+<style>
+  .footer {
+    padding: 56px 0 90px;
+    color: var(--faint);
+    font-size: 13px;
+    line-height: 16px;
+    text-align: center;
+  }
+  @media (max-width: 599px) {
+    .footer {
+      padding: 44px 0 48px;
+    }
+  }
+</style>

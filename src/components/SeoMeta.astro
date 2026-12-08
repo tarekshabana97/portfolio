@@ -1,0 +1,37 @@
+---
+// Address and share tags for every page: the canonical link, Open Graph and
+// Twitter cards. Absolute URLs come from `site` in astro.config.mjs, so a link
+// shared from any address (a preview, www) points at https://tarekshabana.com.
+// The share image is the landing page's hero (public/og.png, 1200 x 630),
+// made by `node scripts/make-og.mjs`. Run that again whenever the hero changes
+// and move OG_VERSION on: apps that show link previews keep the picture they
+// fetched for an address, so a new picture needs a new address.
+import { site } from '../data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  noindex?: boolean;
+}
+const { title, description, noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const OG_VERSION = '2026-12-01';
+const image = new URL(`/og.png?v=${OG_VERSION}`, Astro.site).href;
+---
+
+{!noindex && <link rel="canonical" href={canonical} />}
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+{noindex && <meta name="robots" content="noindex" />}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={site.name} />
+{!noindex && <meta property="og:url" content={canonical} />}
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={image} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Tarek Shabana, product designer: the portfolio's landing page" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={image} />

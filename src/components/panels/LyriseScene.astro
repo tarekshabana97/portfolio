@@ -1,0 +1,593 @@
+---
+// The animated LyRise cover on the landing page (LyrisePanel.astro with
+// `scene`). The laptop is the still panel's, in the same place and size, and
+// it arrives the same way: the lid starts folded towards the viewer and swings
+// up once the whole laptop is on screen. Its screen is a drag-to-compare, the
+// chat-only alpha left of the handle and the redesign's Results screen right
+// of it, both drawn as live markup by LyriseUi. lyrise-scene.ts plays the scene
+// once, after the lid is open: the handle slides away, the alpha's replies turn
+// into talent profiles part by part, and the handle comes back. data-k marks
+// every piece the timeline moves; the canvas itself is the piece "cmp" (it
+// carries --split). Dragging is motion.ts's, as on the other covers.
+// The 54% note is the cover's own (Cover.astro) on the still panel; in scene
+// mode it is drawn here, small, under the laptop, so it never covers the
+// screen or a caption, and it is hidden while the scene plays.
+import LyriseUi from './LyriseUi.astro';
+import { lyriseCover as c } from '../../data/lyrise-cover';
+import { caseStudies } from '../../data/site';
+
+interface Props {
+  /** prefix for view-transition names: the whole canvas travels as <vt>-scene */
+  vt?: string;
+  /** on the cover: the case-study path whose hero carries the run on (cover-scene.ts) */
+  handoff?: string;
+}
+const { vt, handoff } = Astro.props;
+const s = c.scene;
+const note = caseStudies.find((x) => x.slug === 'lyrise')?.note;
+
+// Captions in the type of Figma 545:14368, one line each in the band above the
+// lid, where the Before and After labels sit at rest (they are hidden while the
+// scene plays), centred on the laptop (its centre line is x 402.5). A problem
+// leaves before its change arrives, so both use the same place. They only show
+// while the laptop is at its rest size, never in the close-up. On a phone, one
+// line under the laptop: the problem, then the change on the line under it.
+const captions: Array<[string, readonly string[], string]> = [
+  ['lblCardP', s.cardProblem, '--x:402.5;--y:19;--my:250'],
+  ['lblCardC', s.cardChange, '--x:402.5;--y:19;--my:276'],
+  ['lblPickP', s.pickProblem, '--x:402.5;--y:19;--my:250'],
+  ['lblPickC', s.pickChange, '--x:402.5;--y:19;--my:276'],
+];
+---
+
+<div
+  class:list={['canvas scene compare', { vt }]}
+  style={`--cw:804;--ch:600;--mcw:350;--mch:370${vt ? `;--vt:${vt}-scene` : ''}`}
+  data-scene="lyrise"
+  data-state="rest"
+  data-handoff={handoff}
+  data-k="cmp"
+  data-open
+>
+  <div class="cam" data-k="cam">
+    <div
+      class="at laptop rv-lift"
+      style="--x:46;--y:82;--w:713;--mx:16;--my:28;--mw:318;--d:120ms;--f:10"
+      data-float
+    >
+      <div class="laptop__lid">
+        <div class="laptop__screen compare__screen">
+          <LyriseUi look="before" alt={c.altBefore} />
+          <div class="cmp-after">
+            <LyriseUi alt={c.altAfter} />
+          </div>
+        </div>
+        <i class="laptop__cam"></i>
+      </div>
+      <i class="laptop__base"></i>
+      <i class="laptop__lip"></i>
+    </div>
+  </div>
+
+  {
+    captions.map(([k, lines, pos]) => (
+      <span class="at slabel is-off" data-k={k} style={pos} aria-hidden="true">
+        {lines.map((line) => (
+          <span class="slabel__line">{line} </span>
+        ))}
+      </span>
+    ))
+  }
+
+  {/* the compare's labels: above the lid on a desktop, under the laptop on a phone */}
+  <div class="cmplbl wait" data-k="cmpLbl">
+    <div class="cmpside" data-k="sideB">
+      <p class="at lbl side--before" style="--x:103;--y:24;--w:300;--mx:41.4;--my:250;--mw:134">
+        <span class="chip chip--before pt-12">{c.before}</span>
+        <span class="cap">{c.beforeCaption}</span>
+      </p>
+    </div>
+    <div class="cmpside" data-k="sideA">
+      <p class="at lbl lbl--r side--after" style="--x:403;--y:24;--w:300;--mx:175;--my:250;--mw:134">
+        <span class="chip chip--after pt-12">{c.after}</span>
+        <span class="cap">{c.afterCaption}</span>
+      </p>
+    </div>
+  </div>
+
+  {
+    note && (
+      <p class="note wait" data-k="note">
+        <i class="note__pin" aria-hidden="true" />
+        <b class="note__value">{note.value}</b>
+        <span class="note__words">
+          <span class="note__kicker">{note.kicker}</span>
+          <span class="note__text">{note.text}</span>
+        </span>
+      </p>
+    )
+  }
+
+  <span class="compare__hit" aria-hidden="true"></span>
+  <input class="compare__range" type="range" min="0" max="1000" value="500" aria-label={c.range} />
+  <div class="cmpui wait" aria-hidden="true" data-k="cmpUi">
+    <span class="compare__divider"></span>
+    <span class="compare__handle">
+      <svg viewBox="0 0 24 14"><path d="M7 0 0 7l7 7M17 0l7 7-7 7"></path></svg>
+    </span>
+    <span class="compare__cursor" data-k="cmpCur">
+      <svg viewBox="-1 -1 15 22"><path d="M0 0v16.5l4.4-3.9 3.2 7 2.8-1.2-3.1-6.8H13z"></path></svg>
+      <b>{c.cursor}</b>
+    </span>
+  </div>
+  <span class="compare__hint sticker wait" data-k="cmpHint" aria-hidden="true">{c.hint}</span>
+
+  <button class="replay" type="button" data-replay tabindex="-1">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 8.6A5.5 5.5 0 1 0 4.2 3.9"></path><path d="M2.4 1.9v3.4h3.4"></path></svg>
+    {s.replay}
+  </button>
+</div>
+
+<script>
+  import '../../scripts/lyrise-scene';
+</script>
+
+<style>
+  /* The canvas is a size container, so 100cqw inside it is the canvas's own
+     width (on the case page the panel is wider), and it clips the close-up, as
+     the cover's panel does. Between the cover and the case study the whole
+     canvas is one view-transition piece (--vt:<vt>-scene, global.css). */
+  .scene {
+    container-type: inline-size;
+    overflow: clip;
+  }
+  /* ---------- the camera ---------- */
+  .cam {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+  }
+  .is-off {
+    opacity: 0;
+  }
+  .scene:not([data-state='rest']):not([data-state='done']) .laptop {
+    transform: none !important;
+  }
+
+  /* ---------- the lid, as on the still panel (LyrisePanel.astro): it starts
+     folded down towards the viewer and swings up on its hinge once the whole
+     laptop is on screen; then the display comes on. The scene waits for it. */
+  .laptop__lid {
+    transition: transform 0.95s cubic-bezier(0.3, 0.7, 0.2, 1) 0.35s;
+  }
+  .laptop__screen::after {
+    z-index: 2;
+    transition: opacity 0.3s linear 0.95s;
+  }
+  :global(html.js) .scene:not(.is-open) .laptop__lid {
+    transform: perspective(calc(var(--lw) * 2.4)) rotateX(-88deg);
+  }
+  :global(html.js) .scene:not(.is-open) .laptop__screen::after {
+    opacity: 1;
+  }
+  /* the labels, the handle and the note come once the screen is on */
+  .wait {
+    transition: opacity 0.4s linear 1.25s;
+  }
+  :global(html.js) .scene:not(.is-open) .wait {
+    opacity: 0;
+  }
+  /* A first run (lyrise-scene.ts adds .is-intro): the lid opens onto the bare
+     alpha, the handle parked past the right edge and none of the compare on
+     show (labels, bar, handle, pill, note; Replay waits for the end anyway).
+     The run's tracks take over from this look; the class goes when the run
+     ends, and the compare shows for the first time. */
+  :global(html.js) .scene.is-intro {
+    --split: 1.2;
+  }
+  :global(html.js) .scene.is-intro .wait {
+    opacity: 0;
+  }
+  :global(html.js) .scene.is-intro .compare__hit {
+    pointer-events: none;
+  }
+  /* a frozen check link opens the lid at once */
+  .lid-now .laptop__lid,
+  .lid-now .laptop__screen::after,
+  .lid-now .wait {
+    transition: none;
+  }
+
+  /* ---------- captions (Figma 545:14368), on the cream panel ----------
+     The colour is the panel's own beige taken dark, as the Checkout (dark
+     green on green) and Insights (dark olive on yellow) captions are: hue 44,
+     saturation 0.45, lightness 0.24, 6.8:1 on the cream (Insights is 6.7:1). */
+  .slabel {
+    width: max-content;
+    color: #594a22;
+    font: 600 max(18px, calc(40 * var(--u))) / 44px var(--font-display);
+    line-height: calc(44 * var(--u));
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-align: center;
+    translate: -50% 0;
+    pointer-events: none;
+  }
+  .slabel__line {
+    display: block;
+  }
+  /* From 1100 px the panel has 36 units more above the canvas (Cover.astro,
+     [slug].astro): the caption sits at the canvas top, its letters in the middle of the 118 units between the
+     panel's top edge and the lid, clear of both. */
+  @media (min-width: 1100px) {
+    .slabel {
+      top: 0;
+    }
+  }
+  @media (max-width: 599px) {
+    .slabel {
+      left: 50%;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+    .slabel__line {
+      display: inline;
+    }
+  }
+
+  /* ---------- the compare: the same control as the other covers', on the
+     laptop's screen (600 x 426.7 at 103, 97; 267.6 x 190.3 at 41.4, 34.7) ---------- */
+  @property --split {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0.5;
+  }
+  .compare {
+    --fx: 103;
+    --fy: 97;
+    --fw: 600;
+    --fh: 426.7;
+    --split: 0.5;
+    --park: 42;
+    --out: max(calc(0 - var(--split)), calc(var(--split) - 1), 0);
+    --sx: calc((var(--fx) + var(--fw) * var(--split)) * var(--u));
+    --hy: calc((var(--fy) + var(--fh) / 2 - 26) * var(--u));
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  @media (max-width: 599px) {
+    .compare {
+      --fx: 41.42;
+      --fy: 34.69;
+      --fw: 267.6;
+      --fh: 190.3;
+    }
+  }
+  .cmp-after {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 0 0 calc(clamp(0, var(--split), 1) * 100%));
+  }
+  .cmpui,
+  .cmplbl,
+  .cmpside {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .compare__range {
+    position: absolute;
+    left: calc((var(--fx) - var(--park)) * var(--u));
+    top: calc(var(--fy) * var(--u));
+    width: calc((var(--fw) + var(--park) * 2) * var(--u));
+    height: calc(var(--fh) * var(--u));
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .compare__range::-webkit-slider-thumb {
+    width: 2px;
+    height: 100vh;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .compare__range::-moz-range-thumb {
+    width: 2px;
+    height: 100vh;
+    border: 0;
+  }
+  .compare__hit {
+    position: absolute;
+    left: calc((var(--fx) - var(--park) - 32) * var(--u));
+    top: calc(var(--fy) * var(--u));
+    z-index: 5;
+    width: calc((var(--fw) + var(--park) * 2 + 64) * var(--u));
+    height: calc(var(--fh) * var(--u));
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .scene:not([data-state='rest']):not([data-state='done']) .compare__hit,
+  :global(html.js) .scene:not(.is-open) .compare__hit {
+    pointer-events: none;
+  }
+  .compare__divider {
+    position: absolute;
+    left: calc(var(--sx) - 1.5 * var(--u));
+    top: calc((var(--fy) - 16) * var(--u));
+    width: calc(3 * var(--u));
+    height: calc((var(--fh) + 32) * var(--u));
+    border-radius: 2px;
+    background: var(--ink);
+    /* gone once the handle's centre is 36 canvas units past a screen edge (the
+       laptop screen is wider than the phones', so the share is measured in units) */
+    scale: 1 clamp(0, calc(1 - var(--out) * var(--fw) / 36), 1);
+  }
+  .compare.is-snapping {
+    transition: --split 0.28s var(--ease-out);
+  }
+  .compare__handle {
+    position: absolute;
+    left: calc(var(--sx) - 26 * var(--u));
+    top: var(--hy);
+    display: grid;
+    place-items: center;
+    width: calc(52 * var(--u));
+    height: calc(52 * var(--u));
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    background: var(--card);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .compare__handle svg {
+    width: 46%;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+  .compare:has(.compare__range:focus-visible) .compare__handle {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+  }
+  .compare__hint {
+    position: absolute;
+    left: calc(var(--sx) + 78 * var(--u));
+    /* beside the handle, so the 54% note under it has room */
+    top: calc(var(--hy) + 40 * var(--u));
+    height: calc(36 * var(--u));
+    padding: 0 calc(16 * var(--u));
+    font-size: max(11px, calc(15 * var(--u)));
+    rotate: 4deg;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  /* on a phone the sticker sits under the handle, inside the panel */
+  @media (max-width: 599px) {
+    .compare__hint {
+      /* on the before half: the 54% note has the after half's corner */
+      left: calc(var(--sx) - 170 * var(--u));
+      top: calc(var(--hy) + 64 * var(--u));
+      rotate: -3deg;
+    }
+  }
+  .compare.is-touched .compare__hint,
+  .compare.is-touched .note {
+    opacity: 0;
+    transition: opacity 0.2s linear;
+  }
+  .compare__cursor {
+    position: absolute;
+    left: calc(var(--sx) + 12 * var(--u));
+    top: calc(var(--hy) + 36 * var(--u));
+    z-index: 6;
+    pointer-events: none;
+    transition: opacity 0.2s linear;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .compare__cursor {
+      display: none;
+    }
+  }
+  .compare__cursor svg {
+    width: calc(15 * var(--u));
+    fill: var(--green);
+    stroke: #fff;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+  .compare__cursor b {
+    position: absolute;
+    left: calc(14 * var(--u));
+    top: calc(18 * var(--u));
+    padding: calc(2 * var(--u)) calc(8 * var(--u));
+    border-radius: 999px;
+    background: var(--green);
+    color: #fff;
+    font: 500 max(10px, calc(12 * var(--u))) / 1.25 var(--font-body);
+  }
+  @media (hover: none), (pointer: coarse) {
+    .compare.is-touched .compare__cursor {
+      opacity: 0;
+    }
+  }
+
+  /* the labels: a chip and its caption on one line, mirrored on the right */
+  .lbl {
+    display: flex;
+    align-items: center;
+    gap: calc(10 * var(--u));
+    margin: 0;
+  }
+  .lbl--r {
+    flex-direction: row-reverse;
+  }
+  .chip {
+    padding: calc(5 * var(--u)) calc(11 * var(--u));
+    border-radius: calc(6 * var(--u));
+    background: #fff;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .chip--after {
+    background: var(--blue);
+    color: #fff;
+  }
+  .cap {
+    color: var(--ink-2);
+    font: 400 max(11px, calc(14 * var(--u))) / 1.43 var(--font-body);
+  }
+  @media (max-width: 599px) {
+    .cap {
+      display: none;
+    }
+  }
+  .compare.is-touched .side--before,
+  .compare.is-touched .side--after {
+    transition: opacity 0.25s linear;
+  }
+  .compare.shows-after .side--before,
+  .compare.shows-before .side--after {
+    opacity: 0.35;
+  }
+
+  /* the 54% note, on the after half of the screen at rest: bottom right, over
+     the empty message box and the footer, under the "Drag to compare" pill and
+     clear of the bar. Anchored by its bottom right corner (12 units inside the
+     screen; 6 on a phone) so the type's pixel minimums grow it up and left,
+     away from the lid's edge. It leaves with the pill on the first drag and
+     comes back with it (the rule under .compare.is-touched). One row: the pin,
+     the number, then the kicker over the text. */
+  .note {
+    position: absolute;
+    right: calc((var(--cw) - var(--fx) - var(--fw) + 12) * var(--u));
+    bottom: calc((var(--ch) - var(--fy) - var(--fh) + 12) * var(--u));
+    width: max-content;
+    display: flex;
+    align-items: center;
+    gap: max(6px, calc(8 * var(--u)));
+    margin: 0;
+    padding: max(5px, calc(6 * var(--u))) max(9px, calc(10 * var(--u))) max(5px, calc(6 * var(--u))) max(8px, calc(9 * var(--u)));
+    border: 1.2px solid var(--ink);
+    border-radius: max(8px, calc(10 * var(--u)));
+    background: #fff;
+    box-shadow: 2px 2px 0 var(--ink);
+    pointer-events: none;
+  }
+  /* on a phone the after half is about 130 px wide: a compact card, the number
+     and its kicker on one line, the text under them, no pin */
+  @media (max-width: 599px) {
+    .note {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      right: calc((var(--mcw) - var(--fx) - var(--fw) + 6) * var(--u));
+      bottom: calc((var(--mch) - var(--fy) - var(--fh) + 6) * var(--u));
+      max-width: calc((var(--fw) / 2 - 14) * var(--u));
+      padding: 4px 7px 5px;
+      gap: 0 5px;
+      border-radius: 8px;
+    }
+    .note .note__pin {
+      display: none;
+    }
+    .note .note__words {
+      display: contents;
+    }
+    .note .note__value {
+      font-size: 15px;
+    }
+    .note .note__kicker {
+      align-self: center;
+      font-size: 9.5px;
+      white-space: nowrap;
+    }
+    .note .note__text {
+      grid-column: 1 / -1;
+      max-width: none;
+      font-size: 10px;
+      line-height: 1.25;
+    }
+  }
+  .note__pin {
+    flex: none;
+    width: max(8px, calc(10 * var(--u)));
+    aspect-ratio: 1;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 0 1px var(--blue);
+  }
+  .note__value {
+    font: 600 max(18px, calc(20 * var(--u))) / 1 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .note__words {
+    display: grid;
+  }
+  .note__kicker {
+    color: var(--blue);
+    font: 500 max(10px, calc(11 * var(--u))) / 1.27 var(--font-body);
+  }
+  .note__text {
+    color: var(--ink-2);
+    font-size: max(11px, calc(12 * var(--u)));
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  /* Replay: bottom right of the panel, once the scene has played */
+  .replay {
+    position: absolute;
+    right: calc(20 * var(--u));
+    bottom: calc(20 * var(--u));
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: max(28px, calc(32 * var(--u)));
+    padding: 0 max(10px, calc(12 * var(--u))) 0 max(8px, calc(10 * var(--u)));
+    border: 0;
+    border-radius: 999px;
+    background: rgb(28 27 23 / 0.5);
+    color: var(--card);
+    font: 500 max(12px, calc(13 * var(--u))) / 1 var(--font-body);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.3s linear,
+      background-color 0.18s var(--ease-out);
+  }
+  .replay svg {
+    width: max(12px, calc(14 * var(--u)));
+    height: max(12px, calc(14 * var(--u)));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .scene[data-state='done'] .replay {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .replay:hover {
+    background: rgb(28 27 23 / 0.75);
+  }
+  .replay:focus-visible {
+    outline: 2px solid var(--card);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .replay {
+      display: none;
+    }
+  }
+</style>

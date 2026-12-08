@@ -1,0 +1,1074 @@
+---
+// "Take the same test": the Flash checkout test from Maze, rebuilt. Opens in the
+// same tab from the checkout case study, with "Back to case study" pinned top
+// left on every step. Figma: section 403:10963 on page 237:1252.
+// The flow and layout copy Maze's participant view (task panel on the left,
+// bare prototype screen on the right, dimmed before "Start task" and after
+// "Task complete"); only the colours, type and buttons are the portfolio's.
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource/poppins/400.css';
+import '@fontsource/poppins/500.css';
+import '@fontsource/poppins/600.css';
+import '@fontsource/poppins/700.css';
+import '@fontsource-variable/raleway';
+import '../../../styles/tokens.css';
+import '../../../styles/global.css';
+import bricolage from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url';
+import poppins400 from '@fontsource/poppins/files/poppins-latin-400-normal.woff2?url';
+import poppins500 from '@fontsource/poppins/files/poppins-latin-500-normal.woff2?url';
+import poppins600 from '@fontsource/poppins/files/poppins-latin-600-normal.woff2?url';
+import raleway from '@fontsource-variable/raleway/files/raleway-latin-wght-normal.woff2?url';
+import FlashCheckout from '../../../components/test/FlashCheckout.astro';
+import SeoMeta from '../../../components/SeoMeta.astro';
+import { svg } from '../../../components/test/svg';
+import { test as t, study, rows, ratingRow } from '../../../data/checkout-test';
+import bubblesRaw from '../../../assets/test/speech-bubbles.svg?raw';
+import stopwatchRaw from '../../../assets/test/stopwatch.svg?raw';
+import checkRaw from '../../../assets/test/check-badge.svg?raw';
+import starOnRaw from '../../../assets/test/star-on.svg?raw';
+import starOffRaw from '../../../assets/test/star-off.svg?raw';
+import arrowRaw from '../../../assets/test/arrow.svg?raw';
+import plusRaw from '../../../assets/test/zoom-plus.svg?raw';
+import lensRaw from '../../../assets/test/lens.svg?raw';
+
+const minusRaw = plusRaw.replace(/M12 7V17M7 12H17/, 'M7 12H17');
+const allRows = [...rows, ratingRow];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    <SeoMeta title={t.title} description={t.description} />
+    <meta name="theme-color" content="#f6f4ee" />
+    <link rel="preload" as="font" type="font/woff2" href={bricolage} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={poppins400} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={poppins500} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={poppins600} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={raleway} crossorigin />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body class="test-page">
+    <div class="mz" data-step="welcome" data-study={JSON.stringify(study)}>
+      <!-- the task panel -->
+      <aside class="panel" aria-live="polite">
+        <div class="progress" aria-hidden="true"><i></i></div>
+
+        <section class="step step--welcome" data-for="welcome">
+          <div class="content">
+            <Fragment set:html={svg(bubblesRaw, 'art art--bubbles')} />
+            <h1 class="title title--welcome" tabindex="-1">{t.welcome.title}</h1>
+            <p>{t.welcome.body} <b>{t.welcome.bold}</b></p>
+            <p>{t.welcome.after}</p>
+          </div>
+          <div class="foot">
+            <button class="btn" type="button" data-go="glance">{t.welcome.cta}</button>
+          </div>
+        </section>
+
+        <section class="step" data-for="glance showing">
+          <div class="content">
+            <Fragment set:html={svg(stopwatchRaw, 'art art--watch')} />
+            <h2 class="title" tabindex="-1">{t.glance.title}</h2>
+          </div>
+          <div class="foot">
+            <button class="btn" type="button" data-go="showing">{t.glance.cta}</button>
+          </div>
+        </section>
+
+        <section class="step" data-for="recall">
+          <div class="content">
+            <h2 class="title" tabindex="-1">{t.recall.title}</h2>
+            <p>{t.recall.body}</p>
+            <textarea class="field" data-field="recall" rows="3" placeholder={t.recall.placeholder}></textarea>
+          </div>
+          <div class="foot">
+            <button class="btn" type="button" data-go="task-start" data-needs="recall" disabled>{t.next}</button>
+          </div>
+        </section>
+
+        <section class="step" data-for="task-start task">
+          <div class="content">
+            <h2 class="title" tabindex="-1">{t.task.title}</h2>
+            <p>{t.task.body}</p>
+          </div>
+          <div class="foot foot--start">
+            <button class="btn" type="button" data-go="task">{t.task.start}</button>
+          </div>
+          <div class="foot foot--task">
+            <button class="btn btn--ghost" type="button" data-abandon>{t.task.abandon}</button>
+          </div>
+        </section>
+
+        <section class="step" data-for="done">
+          <div class="content">
+            <Fragment set:html={svg(checkRaw, 'art art--check')} />
+            <h2 class="title" tabindex="-1">{t.done.title}</h2>
+            <p>{t.done.body}</p>
+          </div>
+          <div class="foot">
+            <button class="btn" type="button" data-after-task>{t.next}</button>
+          </div>
+        </section>
+
+        <section class="step" data-for="missed">
+          <div class="content">
+            <h2 class="title" tabindex="-1">{t.missed.title}</h2>
+            <p>{t.missed.body}</p>
+          </div>
+          <div class="foot">
+            <button class="btn btn--ghost" type="button" data-see-results>{t.missed.results}</button>
+            <button class="btn" type="button" data-try-again>{t.missed.again}</button>
+          </div>
+        </section>
+
+        <section class="step" data-for="rating">
+          <div class="content">
+            <h2 class="title" tabindex="-1">{t.rating.title}</h2>
+            <div class="rating">
+              <div class="stars" role="radiogroup" aria-label={t.rating.title}>
+                {
+                  [1, 2, 3, 4, 5].map((i) => (
+                    <button class="star" type="button" role="radio" aria-checked="false" aria-label={`${i} of 5`} data-star={i}>
+                      <Fragment set:html={svg(starOffRaw, 'star__off')} />
+                      <Fragment set:html={svg(starOnRaw, 'star__on')} />
+                    </button>
+                  ))
+                }
+              </div>
+              <div class="scale">
+                <span>{t.rating.low}</span>
+                <span>{t.rating.high}</span>
+              </div>
+            </div>
+          </div>
+          <div class="foot">
+            <button class="btn" type="button" data-go="improve" data-needs="rating" disabled>{t.next}</button>
+          </div>
+        </section>
+
+        <section class="step" data-for="improve">
+          <div class="content">
+            <h2 class="title" tabindex="-1">{t.improve.title}</h2>
+            <textarea class="field field--soft" data-field="improve" rows="3" placeholder={t.improve.placeholder}></textarea>
+          </div>
+          <div class="foot">
+            <button class="btn btn--ghost" type="button" data-go="thanks">{t.improve.skip}</button>
+            <button class="btn" type="button" data-go="thanks" data-needs="improve" disabled>{t.next}</button>
+          </div>
+        </section>
+
+        <section class="step step--thanks" data-for="thanks">
+          <div class="content">
+            <h2 class="title title--thanks" tabindex="-1">{t.thanks.title}</h2>
+            <p>{t.thanks.body}</p>
+            <p class="muted" data-out="line"></p>
+            <div class="score score--compact">
+              <p class="score__title">{t.thanks.card}</p>
+              <div class="score__head">
+                <span></span><span>Testers</span><span>You</span>
+              </div>
+              {
+                allRows.map((r) => (
+                  <div class="score__row">
+                    <span class="score__label">{r.label}</span>
+                    <b class="score__testers">{r.testers}</b>
+                    <span class="score__you">
+                      <b class="you-box" data-you={r.id}>?</b>
+                    </span>
+                  </div>
+                ))
+              }
+            </div>
+            <div class="actions">
+              <a class="btn" href="/work/checkout#results">
+                {t.thanks.read}
+                <Fragment set:html={svg(arrowRaw, 'btn__arrow')} />
+              </a>
+              <button class="btn btn--ghost" type="button" data-retry></button>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- the phone's task bar, Maze's task view on small screens -->
+      <div class="bar" aria-hidden="true">
+        <div class="progress"><i></i></div>
+        <div class="bar__row">
+          <div>
+            <p class="bar__title">{t.task.title}</p>
+            <p class="bar__body">{t.task.body}</p>
+          </div>
+          <button class="btn btn--ghost btn--small" type="button" data-abandon>{t.task.abandonShort}</button>
+        </div>
+      </div>
+
+      <!-- the right side -->
+      <div class="stage">
+        <div class="ph" aria-hidden="true">
+          <i class="ph__btn" style="top:109.6px;height:21.9px"></i>
+          <i class="ph__btn" style="top:150.8px;height:43.8px"></i>
+          <i class="ph__btn" style="top:205px;height:43.8px"></i>
+          <i class="ph__btn ph__btn--r" style="top:174px;height:70.9px"></i>
+          <i class="ph__rim"></i>
+          <div class="ph__screen">
+            <div class="ph__cover ph__cover--wait">
+              <b>{t.glance.phone[0]}</b>
+              <span>{t.glance.phone[1]}</span>
+            </div>
+            <div class="ph__cover ph__cover--up">
+              <b>{t.recall.phone[0]}</b>
+              <span>{t.recall.phone[1]}</span>
+            </div>
+          </div>
+          <i class="ph__island"></i>
+          <Fragment set:html={svg(lensRaw, 'ph__lens')} />
+        </div>
+
+        <div class="proto">
+          <div class="proto__fit" data-proto="1"><FlashCheckout design={1} id="fx-1" /></div>
+          <div class="proto__fit" data-proto="2"><FlashCheckout design={2} id="fx-2" /></div>
+        </div>
+        <div class="dim"></div>
+
+        <div class="score score--full">
+          <p class="score__title">{t.thanks.card}</p>
+          <p class="score__sub">{t.thanks.cardNote}</p>
+          <div class="score__head">
+            <span></span><span>Testers</span><span>You</span>
+          </div>
+          {
+            allRows.map((r) => (
+              <div class="score__row">
+                <span class="score__label">{r.label}</span>
+                <b class="score__testers">{r.testers}</b>
+                <span class="score__you">
+                  <b class="you-box" data-you={r.id}>?</b>
+                  <small data-note={r.id}></small>
+                </span>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      <!-- the five-second look covers the whole page, with zoom and no countdown -->
+      <div class="glance" aria-hidden="true">
+        <div class="glance__zoom">
+          <button class="zoom" type="button" data-zoom="in" aria-label="Zoom in">
+            <Fragment set:html={svg(plusRaw)} />
+          </button>
+          <button class="zoom" type="button" data-zoom="out" aria-label="Zoom out" disabled>
+            <Fragment set:html={svg(minusRaw)} />
+          </button>
+        </div>
+        <div class="glance__screen" data-glance="1"><FlashCheckout design={1} mode="glance" /></div>
+        <div class="glance__screen" data-glance="2"><FlashCheckout design={2} mode="glance" /></div>
+      </div>
+    </div>
+
+    <!-- always there, above every step and the five-second look -->
+    <a class="to-case" href="/work/checkout/#try" data-astro-reload>
+      <Fragment set:html={svg(arrowRaw, 'to-case__arrow')} />
+      {t.back}
+    </a>
+
+    <!-- The visitor's own cursor, drawn as a Figma multiplayer cursor (mouse only). -->
+    <div class="you" aria-hidden="true">
+      <svg class="you__arrow" viewBox="-1 -1 15 22"><path d="M0 0v16.5l4.4-3.9 3.2 7 2.8-1.2-3.1-6.8H13z"></path></svg>
+      <!-- over anything clickable: a pointing hand, the fingertip on the pointer -->
+      <svg class="you__hand" viewBox="0 0 18 22"
+        ><path
+          d="M7 1c.9 0 1.6.7 1.6 1.6v5.8c.4-.3.8-.4 1.3-.4.7 0 1.3.4 1.5 1 .4-.3.8-.4 1.3-.4.8 0 1.4.5 1.5 1.2.3-.2.7-.3 1.1-.3.9 0 1.6.7 1.6 1.6v4.1c0 3.2-2.3 5.8-5.5 5.8h-1.1c-1.9 0-3.3-.8-4.4-2.3l-3.3-4.5c-.5-.7-.4-1.7.3-2.2.7-.5 1.6-.4 2.2.2l.3.4V2.6C5.4 1.7 6.1 1 7 1z"
+        ></path><path class="you__crease" d="M8.6 8.4v3.4M11.4 9v3M14.2 9.8v2.6"></path></svg
+      >
+      <b>you</b>
+    </div>
+
+    <script>
+      import '../../../scripts/motion.ts';
+      import { startTest } from '../../../scripts/checkout-test.ts';
+      startTest();
+    </script>
+  </body>
+</html>
+
+<style>
+  :global(html),
+  :global(body.test-page) {
+    height: 100%;
+  }
+  :global(body.test-page) {
+    overflow: hidden;
+  }
+
+  .mz {
+    --panel: clamp(360px, 40vw, 576px);
+    position: fixed;
+    inset: 0;
+    display: flex;
+  }
+
+  /* ---------- back to the case study, pinned top left ---------- */
+  .to-case {
+    position: fixed;
+    left: 24px;
+    top: 13px;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px 0 10px;
+    border: 1.5px solid var(--ink);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink);
+    font: 600 14px/1 var(--font-display);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease;
+  }
+  .to-case:hover {
+    background: #fff;
+  }
+  .to-case:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .to-case :global(.to-case__arrow) {
+    width: 16px;
+    height: 16px;
+    transform: scaleX(-1);
+  }
+
+  /* ---------- task panel ---------- */
+  .panel {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: var(--panel);
+    height: 100%;
+    border-right: 1px solid var(--line);
+    background: var(--card);
+  }
+  /* the bar starts right of the back button (its width comes from the script) */
+  .progress {
+    flex: none;
+    height: 61px;
+    padding: 30px 24px 0 calc(24px + var(--back-w, 180px) + 16px);
+    border-bottom: 1px solid var(--line);
+  }
+  .progress::before,
+  .progress i {
+    content: '';
+    display: block;
+    height: 4px;
+    border-radius: 2px;
+  }
+  .progress::before {
+    background: var(--line);
+  }
+  .progress i {
+    width: calc(var(--p, 0) * 100%);
+    margin-top: -4px;
+    background: var(--ink);
+    transition: width 0.4s var(--ease-out);
+  }
+  /* no bar on the first and last screens, but the row stays for the back button */
+  .mz[data-step='welcome'] .panel .progress::before,
+  .mz[data-step='welcome'] .panel .progress i,
+  .mz[data-step='thanks'] .panel .progress::before,
+  .mz[data-step='thanks'] .panel .progress i {
+    visibility: hidden;
+  }
+
+  .step {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .mz[data-step='welcome'] .step[data-for~='welcome'],
+  .mz[data-step='glance'] .step[data-for~='glance'],
+  .mz[data-step='showing'] .step[data-for~='showing'],
+  .mz[data-step='recall'] .step[data-for~='recall'],
+  .mz[data-step='task-start'] .step[data-for~='task-start'],
+  .mz[data-step='task'] .step[data-for~='task'],
+  .mz[data-step='done'] .step[data-for~='done'],
+  .mz[data-step='missed'] .step[data-for~='missed'],
+  .mz[data-step='rating'] .step[data-for~='rating'],
+  .mz[data-step='improve'] .step[data-for~='improve'],
+  .mz[data-step='thanks'] .step[data-for~='thanks'] {
+    display: flex;
+    animation: step-in 0.25s var(--ease-out) both;
+  }
+  @keyframes step-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    min-height: 0;
+    padding: 35px 32px 32px;
+    overflow-y: auto;
+  }
+  .step--welcome .content {
+    padding-top: 48px;
+  }
+  .step--thanks .content {
+    justify-content: center;
+  }
+  .content p {
+    max-width: 512px;
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .content p b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .content .muted {
+    color: var(--muted);
+  }
+  .title {
+    max-width: 512px;
+    color: var(--ink);
+    font: 600 26px/32px var(--font-display);
+    outline: none;
+  }
+  .title--welcome {
+    font-size: 30px;
+    line-height: 36px;
+  }
+  .title--thanks {
+    font-size: 32px;
+    line-height: 38px;
+  }
+  .content :global(.art) {
+    flex: none;
+    margin-bottom: 4px;
+  }
+  .content :global(.art--bubbles) {
+    width: 112px;
+    height: 88px;
+  }
+  .content :global(.art--watch),
+  .content :global(.art--check) {
+    width: 96px;
+    height: 96px;
+  }
+  .foot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    height: 92px;
+    padding: 0 24px;
+    border-top: 1px solid var(--line);
+  }
+  .foot--task {
+    display: none;
+    justify-content: flex-start;
+  }
+  .mz[data-step='task'] .foot--start {
+    display: none;
+  }
+  .mz[data-step='task'] .foot--task {
+    display: flex;
+  }
+
+  /* buttons: the site's yellow button, plus a quiet one and a disabled state */
+  .panel .btn,
+  .bar .btn {
+    padding: 0 20px;
+    cursor: pointer;
+    font-family: var(--font-display);
+  }
+  .btn--ghost {
+    background: var(--card);
+    box-shadow: none;
+  }
+  .btn--ghost:hover {
+    transform: none;
+    box-shadow: none;
+    background: #fff;
+  }
+  .btn--ghost:active {
+    transform: translate(1px, 1px);
+  }
+  .btn:disabled {
+    border-color: #d6cfbd;
+    background: #ece8dd;
+    box-shadow: none;
+    color: #8a8678;
+    cursor: default;
+    transform: none;
+  }
+  .btn--small {
+    height: 36px;
+    padding: 0 13px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .btn :global(.btn__arrow) {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* answers */
+  .field {
+    width: 100%;
+    max-width: 512px;
+    min-height: 96px;
+    padding: 13px 15px;
+    border: 1.5px solid var(--ink);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font: 400 16px/24px var(--font-body);
+    resize: vertical;
+    outline: none;
+  }
+  .field::placeholder {
+    color: var(--faint);
+  }
+  .field--soft {
+    border: 1px solid #d6cfbd;
+  }
+  .field--soft:focus {
+    border-color: var(--ink);
+  }
+
+  /* rating */
+  .rating {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .stars {
+    display: flex;
+    gap: 14px;
+  }
+  .star {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .star :global(svg) {
+    position: absolute;
+    inset: 0;
+    width: 48px;
+    height: 48px;
+    transition: opacity 0.12s linear;
+  }
+  .star :global(.star__on) {
+    opacity: 0;
+  }
+  .star.is-on :global(.star__on) {
+    opacity: 1;
+  }
+  .star:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  .scale {
+    display: flex;
+    justify-content: space-between;
+    width: 296px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* ---------- right side ---------- */
+  .stage {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+  }
+
+  /* placeholder phone for the five-second test (Figma 428:11249) */
+  .ph {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: none;
+    width: 309.4px;
+    height: 642.6px;
+    border-radius: 49px;
+    background: var(--ink);
+    filter: drop-shadow(10.3px 10.3px 0 var(--ink));
+    transform: translate(-50%, -50%) scale(var(--kp, 1));
+  }
+  .mz[data-step='glance'] .ph,
+  .mz[data-step='showing'] .ph,
+  .mz[data-step='recall'] .ph {
+    display: block;
+  }
+  .ph__btn {
+    position: absolute;
+    left: -3.9px;
+    width: 3.9px;
+    border-radius: 1.9px;
+    background: #34322c;
+  }
+  .ph__btn--r {
+    left: 309.4px;
+  }
+  .ph__rim {
+    position: absolute;
+    inset: 3.2px;
+    border: 1.3px solid #5a574e;
+    border-radius: 45.8px;
+  }
+  .ph__screen {
+    position: absolute;
+    inset: 11.6px;
+    overflow: hidden;
+    border: 1.1px solid #e5e4dc;
+    border-radius: 37.4px;
+    background: #f5f5f5;
+  }
+  .ph__cover {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .ph__cover b {
+    color: var(--ink);
+    font: 600 120px/120px var(--font-display);
+  }
+  .ph__cover span {
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .ph__cover--up b {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .ph__cover--up span {
+    font-size: 15px;
+  }
+  .mz[data-step='glance'] .ph__cover--wait,
+  .mz[data-step='showing'] .ph__cover--wait,
+  .mz[data-step='recall'] .ph__cover--up {
+    display: flex;
+  }
+  .ph__island {
+    position: absolute;
+    left: 112.2px;
+    top: 19.3px;
+    width: 86.4px;
+    height: 25.8px;
+    border-radius: 12.9px;
+    background: #0c0c0d;
+  }
+  .ph :global(.ph__lens) {
+    position: absolute;
+    left: 178.4px;
+    top: 26.8px;
+    width: 10.8px;
+    height: 10.8px;
+  }
+
+  /* the bare prototype screen, no device frame, as Maze shows it */
+  .proto {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: none;
+    width: calc(390px * var(--k, 0.924));
+    height: calc(844px * var(--k, 0.924));
+    overflow: hidden;
+    outline: 1px solid var(--line);
+    box-shadow: 0 8px 24px rgba(28, 26, 23, 0.1);
+    background: #f5f5f5;
+    transform: translate(-50%, -50%);
+  }
+  .mz[data-step='task-start'] .proto,
+  .mz[data-step='task'] .proto,
+  .mz[data-step='done'] .proto,
+  .mz[data-step='missed'] .proto {
+    display: block;
+  }
+  .proto__fit {
+    display: none;
+    width: 390px;
+    height: 844px;
+    transform: scale(var(--k, 0.924));
+    transform-origin: 0 0;
+  }
+  .mz[data-design='1'] .proto__fit[data-proto='1'],
+  .mz[data-design='2'] .proto__fit[data-proto='2'] {
+    display: block;
+  }
+  .dim {
+    position: absolute;
+    inset: 0;
+    background: rgba(28, 27, 23, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .mz[data-step='task-start'] .dim,
+  .mz[data-step='done'] .dim,
+  .mz[data-step='missed'] .dim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ---------- you vs the testers ---------- */
+  .score {
+    display: none;
+    flex-direction: column;
+  }
+  .score--full {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(720px, calc(100% - 64px));
+    padding: 32px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--card);
+    transform: translate(-50%, -50%);
+  }
+  .mz[data-step='thanks'] .score--full {
+    display: flex;
+    animation: step-in 0.35s var(--ease-out) both;
+  }
+  .score__title {
+    color: var(--ink);
+    font: 600 24px/1.25 var(--font-display);
+  }
+  .score__sub {
+    margin-bottom: 20px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .score__head,
+  .score__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 130px minmax(0, 300px);
+    gap: 16px;
+    align-items: center;
+  }
+  .score__head {
+    padding-bottom: 8px;
+    color: var(--faint);
+    font: 400 11px/20px var(--font-mono);
+    letter-spacing: 0;
+  }
+  .score__row {
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+  .score__label {
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .score__testers {
+    color: var(--ink);
+    font: 600 19px/1.2 var(--font-display);
+    white-space: nowrap;
+  }
+  .score__you {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .score__you small {
+    flex: 1;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .you-box {
+    flex: none;
+    padding: 5px 10px;
+    border: 1.5px solid var(--blue);
+    border-radius: 7px;
+    background: rgba(13, 153, 255, 0.08);
+    color: var(--ink);
+    font: 600 17px/1.2 var(--font-display);
+    white-space: nowrap;
+  }
+  .actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding-top: 12px;
+  }
+  .actions [data-retry]:empty {
+    display: none;
+  }
+
+  /* the phone's task bar only exists on small screens */
+  .bar {
+    display: none;
+  }
+
+  /* ---------- five-second look ---------- */
+  .glance {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    overflow: auto;
+    background: rgba(28, 27, 23, 0.86);
+  }
+  .mz[data-step='showing'] .glance {
+    display: block;
+    animation: step-in 0.2s linear both;
+  }
+  .glance__zoom {
+    position: fixed;
+    right: 24px;
+    top: 24px;
+    z-index: 1;
+    display: flex;
+    gap: 8px;
+  }
+  .zoom {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1.5px solid var(--ink);
+    border-radius: 8px;
+    background: var(--card);
+    cursor: pointer;
+  }
+  .zoom :global(svg) {
+    width: 24px;
+    height: 24px;
+  }
+  .zoom:disabled {
+    border-color: #d6cfbd;
+    background: #ece8dd;
+    cursor: default;
+  }
+  .zoom:disabled :global(path) {
+    stroke: #8a8678;
+  }
+  .glance__screen {
+    display: none;
+    width: calc(390px * var(--kg, 1) * var(--z, 1));
+    height: calc(844px * var(--kg, 1) * var(--z, 1));
+    margin: 8px auto;
+    overflow: hidden;
+  }
+  .glance__screen > :global(.fx) {
+    transform: scale(calc(var(--kg, 1) * var(--z, 1)));
+    transform-origin: 0 0;
+  }
+  .mz[data-glance='1'] .glance__screen[data-glance='1'],
+  .mz[data-glance='2'] .glance__screen[data-glance='2'] {
+    display: block;
+  }
+
+  /* ---------- small screens: Maze's phone layout ---------- */
+  @media (max-width: 759px) {
+    .mz {
+      --panel: 100%;
+      /* the task bar: back button and progress, then the task */
+      --bar-h: 100px;
+    }
+    .panel {
+      border-right: 0;
+    }
+    .stage {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .stage > * {
+      pointer-events: auto;
+    }
+    .ph,
+    .dim,
+    .score--full {
+      display: none !important;
+    }
+    .to-case {
+      left: 16px;
+      top: 10px;
+    }
+    .progress {
+      height: 56px;
+      padding: 26px 20px 0 calc(16px + var(--back-w, 180px) + 14px);
+    }
+    .content {
+      padding: 28px 20px 24px;
+    }
+    .step--welcome .content {
+      padding-top: 32px;
+    }
+    .content :global(.art--bubbles) {
+      width: 96px;
+      height: 76px;
+    }
+    .title {
+      font-size: 24px;
+      line-height: 30px;
+    }
+    .foot {
+      height: 80px;
+      padding: 0 20px;
+    }
+    .proto {
+      display: none !important;
+    }
+    .step--thanks .content {
+      justify-content: flex-start;
+    }
+    .mz[data-step='thanks'] .score--compact {
+      display: flex;
+    }
+    .actions {
+      align-items: stretch;
+      width: 100%;
+    }
+    .actions .btn {
+      justify-content: center;
+    }
+
+    /* during the task the prototype takes the screen under a slim task bar */
+    .mz[data-step='task'] .panel {
+      display: none;
+    }
+    .mz[data-step='task'] .bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      z-index: 3;
+      display: block;
+      height: var(--bar-h);
+      border-bottom: 1px solid var(--line);
+      background: var(--card);
+    }
+    .bar .progress {
+      height: auto;
+      padding: 26px 20px 0 calc(16px + var(--back-w, 180px) + 14px);
+      border: 0;
+    }
+    .bar__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px 0;
+    }
+    .bar__row > div {
+      flex: 1;
+      min-width: 0;
+    }
+    .bar .btn--small {
+      padding: 0 13px;
+    }
+    .bar__title {
+      color: var(--ink);
+      font: 600 15px/20px var(--font-display);
+      white-space: nowrap;
+    }
+    .bar__body {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 18px;
+    }
+    .mz[data-step='task'] .proto {
+      display: block !important;
+      top: calc(var(--bar-h) + (100% - var(--bar-h)) / 2);
+    }
+
+    .glance__zoom {
+      right: 16px;
+      top: 16px;
+    }
+    /* the zoom buttons sit above the screen, not on it */
+    .glance__screen {
+      margin-top: 64px;
+    }
+  }
+  @media (max-width: 379px) {
+    .bar__title {
+      font-size: 14px;
+    }
+  }
+
+  /* compact scorecard inside the panel (phone) */
+  .score--compact {
+    width: 100%;
+    margin: 4px 0 0;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .score--compact .score__title {
+    margin-bottom: 12px;
+    font-size: 20px;
+  }
+  .score--compact .score__head,
+  .score--compact .score__row {
+    grid-template-columns: minmax(0, 1fr) 84px auto;
+    gap: 10px;
+  }
+  .score--compact .score__row {
+    padding: 11px 0;
+  }
+  .score--compact .score__label {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  .score--compact .score__testers {
+    font-size: 15px;
+  }
+  .score--compact .you-box {
+    padding: 3px 7px;
+    font-size: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step,
+    .score--full,
+    .glance {
+      animation: none !important;
+    }
+    .progress i {
+      transition: none;
+    }
+  }
+</style>

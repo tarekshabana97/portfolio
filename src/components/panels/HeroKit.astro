@@ -1,0 +1,263 @@
+---
+import { Image } from 'astro:assets';
+import portrait from '../../assets/portrait-bw.png';
+import { kitLabels, type CaseStudy, type HeroKit } from '../../data/site';
+import { specimens } from '../../data/type-specimens';
+
+interface Props {
+  slug: CaseStudy['slug'];
+  kit: HeroKit;
+}
+const { slug, kit } = Astro.props;
+const type = specimens[kit.font];
+const people = kit.people;
+
+// Where each piece sits beside the devices on a wide panel, from the 1344 Figma
+// panels (LyRise: 378:10964): `off` is the distance in px from the panel's centre line to the piece's
+// outer edge (left edge for the typeface, right edge for the others), `y` its top.
+const place = {
+  checkout: { type: [540, 176], colors: [542, 384], people: [0, 0] },
+  insights: { type: [548, 336], colors: [572, 410], people: [604, 72] },
+  lyrise: { type: [552, 300], colors: [572, 400], people: [0, 0] },
+}[slug];
+const at = ([off, y]: number[]) => `--off:${off};--y:${y}`;
+---
+
+<!-- Only on the case-study page. Wide panels: beside the devices, tilted like the
+     landing hero. Narrower panels: one row under the devices, and the panel grows. -->
+<div class="kit" data-n={people ? 3 : 2} style={`--n:${people ? 3 : 2}`}>
+  {
+    people && (
+      <div class="kit__item kit__people vt" style={`--vt:kit-people;${at(place.people)}`}>
+        <span class="plabel pt-11">
+          <span aria-hidden="true">❖</span>
+          <span class="kit__long">{people.label}</span>
+          <span class="kit__short">{people.short}</span>
+        </span>
+        <span class="kit__avatars">
+          {people.list.map((p) =>
+            p.photo ? (
+              <Image
+                class="kit__avatar"
+                src={portrait}
+                alt={p.name}
+                widths={[48, 96, 144]}
+                sizes="44px"
+                loading="eager"
+              />
+            ) : (
+              <span class="kit__avatar" style={`--c:var(--${p.color})`} role="img" aria-label={p.name}>
+                {p.initial}
+              </span>
+            ),
+          )}
+        </span>
+      </div>
+    )
+  }
+
+  <div class="kit__item kit__type vt" style={`--vt:kit-type;${at(place.type)}`} aria-hidden="true">
+    <span class="plabel pt-11"><span>❖</span>{kitLabels.type}</span>
+    <span class="kit__spec">
+      <span class="kit__card">
+        <svg class="kit__aa" viewBox={`0 0 ${type.aa.box[0]} ${type.aa.box[1]}`} style={`--r:${type.aa.box[0] / type.aa.size}`}>
+          <path d={type.aa.d}></path>
+        </svg>
+      </span>
+      <svg
+        class="kit__name"
+        viewBox={`0 0 ${type.name.box[0]} ${type.name.box[1]}`}
+        style={`--r:${type.name.box[0] / type.name.size}`}
+      >
+        <path d={type.name.d}></path>
+      </svg>
+    </span>
+  </div>
+
+  <div class="kit__item kit__colors vt" style={`--vt:kit-colors;${at(place.colors)}`} aria-hidden="true">
+    <span class="plabel pt-11"><span>❖</span>{kitLabels.colors}</span>
+    <span class="kit__swatches">
+      {kit.swatches.map((hex) => <i style={`background:${hex}`} />)}
+    </span>
+  </div>
+
+  {
+    people && (
+      <p class="kit__note vt" style={`--vt:kit-note;${at([place.people[0], place.people[1] + 82])}`}>
+        {people.caption}
+      </p>
+    )
+  }
+</div>
+
+<style>
+  /* Sizes are Figma pixels times --u. Above 600px one unit is one pixel; on the
+     phone layout the pieces are smaller and shrink with a panel under 350px. */
+  .kit {
+    --u: 1px;
+    --k-card: 44;
+    --k-aa: 18;
+    --k-name: 16;
+    --k-sw: 40;
+    --k-sh: 32;
+    --k-swr: 8;
+    --k-av: 44;
+    --k-step: 32;
+    --k-avf: 17;
+    --k-ink: var(--ink);
+    --k-note: #4a3d10;
+
+    /* row under the devices */
+    display: grid;
+    grid-template-columns: repeat(var(--n), auto);
+    justify-content: center;
+    align-items: start;
+    gap: 14px 56px;
+    padding: 6px 24px 36px;
+  }
+  .kit[data-n='3'] {
+    column-gap: 44px;
+  }
+  :global(.panel--green) .kit {
+    --k-ink: var(--card);
+    --k-note: var(--card);
+  }
+  @media (max-width: 599px) {
+    .kit {
+      --u: min(1px, calc(100cqw / 350));
+      --k-card: 34;
+      --k-aa: 15;
+      --k-name: 13;
+      --k-sw: 24;
+      --k-sh: 24;
+      --k-swr: 6;
+      --k-av: 30;
+      --k-step: 22;
+      --k-avf: 13;
+      gap: calc(10 * var(--u)) calc(46 * var(--u));
+      margin-top: calc(-8 * var(--u));
+      padding: 0 0 calc(24 * var(--u));
+    }
+    .kit[data-n='3'] {
+      column-gap: calc(12 * var(--u));
+    }
+  }
+
+  .kit__item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: calc(9 * var(--u));
+  }
+  .kit .plabel {
+    line-height: 1.2;
+  }
+  .kit__long {
+    display: none;
+  }
+
+  .kit__spec {
+    display: flex;
+    align-items: center;
+    gap: calc(10 * var(--u));
+  }
+  .kit__card {
+    display: grid;
+    place-items: center;
+    width: calc(var(--k-card) * var(--u));
+    height: calc(var(--k-card) * var(--u));
+    border: 1px solid var(--purple);
+    border-radius: calc(8 * var(--u));
+    background: #fff;
+  }
+  /* --r is the specimen's width per unit of font size */
+  .kit__aa {
+    width: calc(var(--k-aa) * var(--r) * var(--u));
+    fill: var(--ink);
+  }
+  .kit__name {
+    width: calc(var(--k-name) * var(--r) * var(--u));
+    fill: var(--k-ink);
+  }
+
+  .kit__swatches {
+    display: flex;
+    gap: calc(2 * var(--u));
+    padding: calc(4 * var(--u));
+    border-radius: calc((var(--k-swr) + 4) * var(--u));
+    background: var(--card);
+  }
+  .kit__swatches i {
+    width: calc(var(--k-sw) * var(--u));
+    height: calc(var(--k-sh) * var(--u));
+  }
+  .kit__swatches i:first-child {
+    border-radius: calc(var(--k-swr) * var(--u)) 0 0 calc(var(--k-swr) * var(--u));
+  }
+  .kit__swatches i:last-child {
+    border-radius: 0 calc(var(--k-swr) * var(--u)) calc(var(--k-swr) * var(--u)) 0;
+  }
+
+  .kit__avatars {
+    display: flex;
+  }
+  .kit :global(.kit__avatar) {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: calc(var(--k-av) * var(--u));
+    height: calc(var(--k-av) * var(--u));
+    border-radius: 50%;
+    background: var(--c, var(--cream));
+    box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--card);
+    color: #fff;
+    font: 500 calc(var(--k-avf) * var(--u)) / 1 var(--font-body);
+    object-fit: cover;
+  }
+  .kit :global(.kit__avatar + .kit__avatar) {
+    margin-left: calc((var(--k-step) - var(--k-av)) * var(--u));
+  }
+
+  .kit__note {
+    grid-column: 1 / -1;
+    color: var(--k-note);
+    font: 400 max(11px, calc(12 * var(--u))) / 1.35 var(--font-body);
+  }
+  @media (min-width: 600px) {
+    .kit__note {
+      font: 400 14px/20px var(--font-body);
+    }
+    .kit__long {
+      display: inline;
+    }
+    .kit__short {
+      display: none;
+    }
+  }
+
+  /* Beside the devices: the panel is wide enough that nothing meets the canvas. */
+  @container (min-width: 1100px) {
+    .kit {
+      display: contents;
+    }
+    .kit__item,
+    .kit__note {
+      position: absolute;
+      top: calc(var(--y) * 1px);
+      transform-origin: 0 0;
+    }
+    .kit__type {
+      left: max(24px, calc(50% - var(--off) * 1px));
+      rotate: -6deg;
+    }
+    .kit__colors {
+      right: max(24px, calc(50% - var(--off) * 1px));
+      rotate: 5deg;
+    }
+    .kit__people,
+    .kit__note {
+      right: max(24px, calc(50% - var(--off) * 1px));
+      width: 200px;
+    }
+  }
+</style>

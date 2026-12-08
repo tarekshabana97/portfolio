@@ -1,0 +1,9 @@
+/* Geist, the LyRise redesign's typeface, for the LyRise cover's live screen
+   (LyriseUi.astro). Variable weight, self-hosted (SIL Open Font License). */
+@font-face {
+  font-family: 'Geist LyRise';
+  src: url('../assets/fonts/GeistVF.woff') format('woff');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}

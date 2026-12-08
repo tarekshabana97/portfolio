@@ -1,0 +1,50 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  /** canvas placement, e.g. "--x:149;--y:70;--w:229.2;--mx:27;--my:59;--mw:134.2" */
+  pos: string;
+  src?: ImageMetadata;
+  alt?: string;
+  /** hard shadow offset as a share of the phone width */
+  sh?: number;
+  delay?: number;
+  vt?: string;
+  float?: number;
+  eager?: boolean;
+  class?: string;
+  /** lift off the panel when the cover scrolls in (off for the animated Checkout cover, whose rest frame is complete from the first paint) */
+  reveal?: boolean;
+}
+const { pos, src, alt = '', sh, delay = 0, vt, float, eager = false, class: cls = '', reveal = true } = Astro.props;
+const style = [
+  pos,
+  sh ? `--sh:${sh}` : '',
+  `--d:${delay}ms`,
+  float ? `--f:${float}` : '',
+  vt ? `--vt:${vt}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<div class:list={['at phone', { 'rv-lift': reveal, vt }, cls]} style={style} data-float={float ? '' : undefined}>
+  <i class="phone__btn"></i><i class="phone__btn"></i><i class="phone__btn"></i><i class="phone__btn"></i>
+  <div class="phone__screen">
+    {
+      src ? (
+        <Image
+          src={src}
+          alt={alt}
+          widths={[240, 480, src.width]}
+          sizes="(max-width: 599px) 40vw, 240px"
+          loading={eager ? 'eager' : 'lazy'}
+        />
+      ) : (
+        <slot />
+      )
+    }
+  </div>
+  <i class="phone__island"></i>
+</div>

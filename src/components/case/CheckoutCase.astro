@@ -1,0 +1,2099 @@
+---
+// Body of the checkout case study. Layout and copy follow the Figma frames
+// "Case study · Checkout / Desktop 1440" (303:9053) and "/ Phone 390" (307:9558).
+// Panels with devices are canvases: positions are the numbers from those frames.
+import { Image } from 'astro:assets';
+import Phone from '../Phone.astro';
+import Comment from '../Comment.astro';
+import StickyNote from './StickyNote.astro';
+import Status from '../Status.astro';
+import { cta, type CaseStudy } from '../../data/site';
+import { checkout as c } from '../../data/checkout';
+import { block, rows as tryRows } from '../../data/checkout-test';
+import { svg } from '../test/svg';
+import playRaw from '../../assets/test/play.svg?raw';
+import arrowRaw from '../../assets/test/arrow.svg?raw';
+import before from '../../assets/screens/checkout-before.png';
+import FlowDiagram from './FlowDiagram.astro';
+import dirOwn from '../../assets/screens/checkout-dir-own-screen.png';
+import dirSingle from '../../assets/screens/checkout-dir-single-list.png';
+import dirGroupedA from '../../assets/screens/checkout-dir-grouped-a.png';
+import dirGroupedB from '../../assets/screens/checkout-dir-grouped-b.png';
+import dirBreakdown from '../../assets/screens/checkout-dir-breakdown-open.png';
+import dirCollapsed from '../../assets/screens/checkout-dir-offers-collapsed.png';
+import dirOpen from '../../assets/screens/checkout-dir-offers-open.png';
+import draft1 from '../../assets/screens/checkout-draft-1.png';
+import draft2 from '../../assets/screens/checkout-draft-2.png';
+import draft3 from '../../assets/screens/checkout-draft-3.png';
+import draft4 from '../../assets/screens/checkout-draft-4.png';
+import draft5 from '../../assets/screens/checkout-draft-5.png';
+import draft6 from '../../assets/screens/checkout-draft-6.png';
+import draft7 from '../../assets/screens/checkout-draft-7.png';
+import d1 from '../../assets/screens/checkout-design-1.png';
+import d2 from '../../assets/screens/checkout-design-2.png';
+import shippedSummary from '../../assets/screens/checkout-shipped-summary.png';
+import shippedSheet from '../../assets/screens/checkout-shipped-sheet.png';
+import protoRegular from '../../assets/screens/checkout-prototype-regular-canvas.png';
+import protoConditional from '../../assets/screens/checkout-prototype-conditional-canvas.png';
+
+interface Props {
+  study: CaseStudy;
+  next: CaseStudy;
+}
+const { study, next } = Astro.props;
+const n = (i: number) => String(i).padStart(2, '0');
+// the section list carries the same numbers as the sections; the overview
+// (and the test block) have none, so their slot is left empty
+let railK = 0;
+const railNum = c.rail.map((item) => (item.id === 'overview' || item.id === 'try' ? '' : n(++railK)));
+const designShots = [d1, d2];
+// 03 Directions, Figma 481:8464 (desktop) and 482:9901 (phone): each group is
+// a canvas in its own strip. A strip is as wide as its panel on desktop and
+// scrolls sideways where the canvas is wider (--sw/--msw = canvas / panel width).
+const selShots = [dirOwn, dirSingle, dirGroupedA, dirGroupedB];
+const selX = [56, 332, 556, 780];
+const selMx = [20, 196, 356, 516];
+const sumShots = [dirBreakdown, dirCollapsed, dirOpen];
+const draftShots = [draft1, draft2, draft3, draft4, draft5, draft6, draft7];
+const charts = [c.results.success, c.results.time];
+
+// Rating stars, drawn like the Figma "Rating star" (5 points, inner radius 0.5),
+// a little inside a 20px box so the 1px outline is not cut off.
+const STAR = Array.from({ length: 10 }, (_, k) => {
+  const a = (k * Math.PI) / 5;
+  const r = (k % 2 ? 0.25 : 0.5) * 0.94;
+  return [0.5 + r * Math.sin(a), 0.5 - r * Math.cos(a)];
+});
+const starPoints = STAR.map(([x, y]) => `${(x * 20).toFixed(2)},${(y * 20).toFixed(2)}`).join(' ');
+/** Share of the box width to fill so that `part` of the star's AREA is filled.
+ *  A star is dense in the middle, so filling 70% of its width would cover 85%
+ *  of it and 4.7 would read as 5. */
+function starFill(part: number) {
+  if (part <= 0) return 0;
+  if (part >= 1) return 1;
+  const area = (t: number) => {
+    const pts: number[][] = [];
+    STAR.forEach((p, i) => {
+      const q = STAR[(i + 1) % STAR.length];
+      if (p[0] <= t) pts.push(p);
+      if (p[0] <= t !== q[0] <= t) pts.push([t, p[1] + ((t - p[0]) / (q[0] - p[0])) * (q[1] - p[1])]);
+    });
+    return Math.abs(pts.reduce((sum, [x1, y1], i) => {
+      const [x2, y2] = pts[(i + 1) % pts.length];
+      return sum + x1 * y2 - x2 * y1;
+    }, 0)) / 2;
+  };
+  const whole = area(1);
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (area(mid) / whole < part) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+---
+
+<div class="cs">
+  <nav class="rail" aria-label="On this page">
+    <p class="rail__title">On this page</p>
+    <ol>
+      {
+        c.rail.map((item, i) => (
+          <li>
+            <a href={`#${item.id}`} data-spy-link={item.id} class:list={{ 'is-active': i === 0 }}>
+              <span aria-hidden="true">{railNum[i]}</span>
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+
+  <div class="cs__main">
+    <header class="head" id="overview" data-spy>
+      <div class="head__text">
+        <Status status={study.status} class="vt vt-text" style={`--vt:status-${study.slug}`} />
+        <p class="eyebrow vt vt-text vt-eyebrow" style={`--vt:eyebrow-${study.slug}`}>{c.eyebrow}</p>
+        <h1 class="head__title vt vt-text" style={`--vt:title-${study.slug}`}>{study.title[0]}{' '}<br />{study.title[1]}</h1>
+        <p class="head__sum">{c.summary}</p>
+      </div>
+      <dl class="details">
+        {
+          c.details.map(([k, v]) => (
+            <div>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </header>
+
+    <ul class="stats" data-reveal>
+      {
+        c.stats.map((s, i) => (
+          <li class="rv-card" style={`--d:${i * 70}ms`}>
+            <b>{s.value}</b>
+            <span>{s.label}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <!-- 00 take the test, before any design reasoning (Figma 407:11645 / 409:11645) -->
+    <section class="try" id="try" data-spy data-reveal aria-labelledby="try-title">
+      <p class="try__chip rv-card">
+        <Fragment set:html={svg(playRaw, 'try__play')} />
+        {block.chip}
+      </p>
+      <div class="try__card rv-card" style="--d:80ms">
+        <div class="try__copy">
+          <p class="eyebrow">{block.eyebrow}</p>
+          <h2 id="try-title">{block.title}</h2>
+          <p>{block.body}</p>
+          <div class="try__actions">
+            <a class="btn" href="/work/checkout/test" data-astro-reload>
+              {block.cta}
+              <Fragment set:html={svg(arrowRaw, 'try__icon')} />
+            </a>
+            <span>{block.caption}</span>
+          </div>
+        </div>
+        <div class="score">
+          <p class="score__title">{block.card}</p>
+          <div class="score__head" aria-hidden="true">
+            <span></span><span>Testers</span><span>You</span>
+          </div>
+          {
+            tryRows.map((r) => (
+              <div class="score__row">
+                <span class="score__label">{r.label}</span>
+                <b class="score__testers">{r.testers}</b>
+                <span class="score__you">
+                  <i class="score__blank" title="Your result, after the test">
+                    ?
+                  </i>
+                </span>
+              </div>
+            ))
+          }
+          <p class="score__note">{block.note}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 the brief -->
+    <section class="sec" id="brief" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(1)} · {c.brief.label}</p>
+        <h2>{c.brief.title}</h2>
+        {c.brief.body.map((p) => <p>{p}</p>)}
+      </div>
+      <div class="split split--brief">
+        <div class="fig panel panel--pale stage rv-card">
+          <div class="canvas" style="--cw:500;--ch:560;--mcw:350;--mch:486">
+            <span class="at plabel pt-11 rv-pop" style="--x:135;--y:21;--mx:75;--my:20;--d:380ms">
+              <span aria-hidden="true">❖</span>{c.brief.beforeLabel}
+            </span>
+            <Phone
+              pos="--x:135.4;--y:52;--w:229.2;--mx:75;--my:48;--mw:200"
+              src={before}
+              alt={c.brief.beforeAlt}
+              delay={120}
+            />
+            <span
+              class="at sticker rv-pop"
+              style="--x:360;--y:178;--mx:214;--my:112;--r:-3deg;--d:520ms">{c.brief.stickers[0]}</span
+            >
+            <span
+              class="at sticker rv-pop"
+              style="--x:4;--y:430;--mx:6;--my:372;--r:3deg;--d:640ms">{c.brief.stickers[1]}</span
+            >
+          </div>
+        </div>
+        <div class="constraints">
+          {
+            c.brief.constraints.map((k, i) => (
+              <div class="card rv-card" style={`--d:${120 + i * 90}ms`}>
+                <p class="eyebrow">{k.eyebrow}</p>
+                <h3>{k.title}</h3>
+                <p>{k.body}</p>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 users and flows -->
+    <section class="sec" id="flows" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(2)} · {c.flows.label}</p>
+        <h2>{c.flows.title}</h2>
+        {c.flows.body.map((p) => <p>{p}</p>)}
+      </div>
+      <div class="rv-card">
+        <FlowDiagram />
+      </div>
+    </section>
+
+    <!-- 03 directions -->
+    <section class="sec" id="directions" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(3)} · {c.directions.label}</p>
+        <h2>{c.directions.title}</h2>
+        {c.directions.body.map((p) => <p>{p}</p>)}
+      </div>
+
+      <div class="dgroup rv-card">
+        <div class="dgroup__head">
+          <h3>{c.directions.selection.title}</h3>
+          <span class="only-narrow">{c.directions.swipe}</span>
+        </div>
+        <div class="strip" style="--sw:1;--msw:1.9314" tabindex="0" role="group" aria-label={c.directions.selection.title}>
+          <div class="panel panel--cream stage">
+            <div class="canvas" style="--cw:1056;--ch:580;--mcw:676;--mch:421">
+              <span
+                class="at sel sel--box rv-fade"
+                style="--x:320;--y:46;--w:668;--mx:186;--my:36;--mw:480;--ar:668/453;--mar:480/329;--d:600ms"
+                aria-hidden="true"><b>{c.directions.selection.sheet.label}</b><i></i><i></i><i></i><i></i></span
+              >
+              {
+                c.directions.selection.screens.map((sc, i) => (
+                  <>
+                    <span
+                      class="at flabel pt-11 rv-fade"
+                      style={`--x:${selX[i] + 2};--y:58;--mx:${selMx[i] + 2};--my:44;--d:${300 + i * 60}ms`}
+                    >
+                      {sc.label}
+                    </span>
+                    <Phone
+                      pos={`--x:${selX[i]};--y:80;--w:196;--mx:${selMx[i]};--my:64;--mw:140`}
+                      src={selShots[i]}
+                      alt={sc.alt}
+                      delay={120 + i * 90}
+                    />
+                  </>
+                ))
+              }
+              <span class="at chiprow chiprow--start rv-pop" style="--x:56;--y:509;--w:196;--mx:20;--my:377;--mw:140;--d:620ms">
+                <Status status={c.directions.selection.own.status} />
+              </span>
+              <span class="at chiprow chiprow--start rv-pop" style="--x:332;--y:509;--w:196;--mx:196;--my:377;--mw:140;--d:700ms">
+                <Status status={c.directions.selection.sheet.status} />
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dgroup rv-card">
+        <div class="dgroup__head">
+          <h3>{c.directions.summary.title}</h3>
+          <span class="only-narrow">{c.directions.swipe}</span>
+        </div>
+        <div class="strip" style="--sw:1;--msw:1.4286" tabindex="0" role="group" aria-label={c.directions.summary.title}>
+          <div class="panel panel--cream stage">
+            <div class="canvas" style="--cw:1056;--ch:535;--mcw:500;--mch:383">
+              {
+                c.directions.summary.screens.map((sc, i) => (
+                  <>
+                    <span
+                      class="at flabel pt-11 rv-fade"
+                      style={`--x:${188 + i * 244};--y:58;--mx:${22 + i * 160};--my:44;--d:${300 + i * 60}ms`}
+                    >
+                      <span class="only-wide">{sc.label}</span>
+                      <span class="only-narrow">{sc.short}</span>
+                    </span>
+                    <Phone
+                      pos={`--x:${186 + i * 244};--y:80;--w:196;--mx:${20 + i * 160};--my:64;--mw:140`}
+                      src={sumShots[i]}
+                      alt={sc.alt}
+                      delay={120 + i * 90}
+                    />
+                  </>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dgroup rv-card">
+        <div class="dgroup__head">
+          <h3>{c.directions.drafts.title}</h3>
+          <span>{c.directions.drafts.count}</span>
+        </div>
+        <div class="strip" style="--sw:1.3561;--msw:3.2571" tabindex="0" role="group" aria-label={c.directions.drafts.title}>
+          <div class="panel panel--cream stage">
+            <div class="canvas" style="--cw:1432;--ch:477;--mcw:1140;--mch:383">
+              {
+                draftShots.map((shot, i) => (
+                  <>
+                    <span
+                      class="at flabel pt-11 rv-fade"
+                      style={`--x:${58 + i * 192};--y:58;--mx:${22 + i * 160};--my:44;--d:${300 + i * 40}ms`}
+                    >
+                      Draft {i + 1}
+                    </span>
+                    <Phone
+                      pos={`--x:${56 + i * 192};--y:80;--w:168;--mx:${20 + i * 160};--my:64;--mw:140`}
+                      src={shot}
+                      alt={c.directions.drafts.alts[i]}
+                      delay={120 + i * 50}
+                    />
+                  </>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 the two designs -->
+    <section class="sec" id="designs" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(4)} · {c.designs.label}</p>
+        <h2>{c.designs.title}</h2>
+        {c.designs.body.map((p) => <p>{p}</p>)}
+      </div>
+      <div class="pair">
+        {
+          c.designs.cards.map((d, i) => (
+            <div class="card card--flush rv-card" style={`--d:${i * 90}ms`}>
+              <div class="panel panel--cream stage">
+                <div class="canvas" style="--cw:516;--ch:372;--mcw:350;--mch:300">
+                  <div class="at bezel" style="--x:98;--y:-40;--w:320;--mx:45;--my:-40;--mw:260">
+                    <div class="bezel__screen">
+                      <Image
+                        src={designShots[i]}
+                        alt={d.alt}
+                        widths={[320, 637]}
+                        sizes="(max-width: 599px) 240px, 300px"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="card__copy">
+                <p class="eyebrow">{d.eyebrow}</p>
+                <h3>{d.title}</h3>
+                <p>{d.body}</p>
+                {'comment' in d && <Comment class="card__comment" text={d.comment} />}
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- 04 prototypes -->
+    <section class="sec" id="prototypes" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(5)} · {c.prototypes.label}</p>
+        <h2>{c.prototypes.title}</h2>
+        {c.prototypes.problem.map((p) => <p>{p}</p>)}
+      </div>
+      <div class="card bigstat rv-card" style="--d:90ms">
+        <b>{c.prototypes.stat.value}</b>
+        <div>
+          <p class="bigstat__label">{c.prototypes.stat.label}</p>
+          <p class="bigstat__note">{c.prototypes.stat.note}</p>
+        </div>
+      </div>
+      <div class="decision">
+        <div class="sec__copy rv-card" style="--d:160ms">
+          {c.prototypes.decision.map((p) => <p>{p}</p>)}
+        </div>
+        <StickyNote
+          class="note--aside rv-pop"
+          style="--d:500ms"
+          text={c.prototypes.screens.note}
+          by={c.prototypes.screens.noteBy}
+        />
+      </div>
+      <div class="fig panel panel--cream stage rv-card">
+        <div class="canvas" style="--cw:1056;--ch:612;--mcw:350;--mch:718">
+          <span class="at plabel pt-11 rv-pop" style="--x:81;--y:30;--mx:20;--my:20;--d:300ms">
+            <span aria-hidden="true">❖</span>{c.prototypes.screens.regular.label}
+          </span>
+          <span class="at shots rv-fade" style="--x:81;--y:66;--w:568;--mx:20;--my:50;--mw:310;--d:200ms">
+            <Image
+              src={protoRegular}
+              alt={c.prototypes.screens.regular.alt}
+              widths={[640, 1200, protoRegular.width]}
+              sizes="(max-width: 599px) 310px, 570px"
+            />
+          </span>
+          <span class="at plabel pt-11 rv-pop" style="--x:759;--y:30;--mx:20;--my:348;--d:520ms">
+            <span aria-hidden="true">❖</span>{c.prototypes.screens.conditional.label}
+          </span>
+          <span class="at shots rv-fade" style="--x:759;--y:66;--w:214.5;--mx:20;--my:378;--mw:117;--d:420ms">
+            <Image
+              src={protoConditional}
+              alt={c.prototypes.screens.conditional.alt}
+              widths={[240, 480, protoConditional.width]}
+              sizes="(max-width: 599px) 117px, 215px"
+            />
+          </span>
+          <span class="at sticker rv-pop" style="--x:610;--y:300;--mx:168;--my:486;--r:-3deg;--d:760ms"
+            >{c.prototypes.screens.sticker}</span
+          >
+          <StickyNote
+            class="at note--panel rv-pop"
+            style="--x:432;--y:424;--w:204;--mx:150;--my:554;--mw:180;--r:-3deg;--d:900ms"
+            text={c.prototypes.screens.note}
+            by={c.prototypes.screens.noteBy}
+          />
+        </div>
+      </div>
+      <div class="card card--flush vars rv-card">
+          <div class="vars__head">
+            <h3>{c.prototypes.table.title}</h3>
+            <span>{c.prototypes.table.count}</span>
+          </div>
+          <ul>
+            {
+              c.prototypes.table.rows.map((r) => (
+                <li>
+                  <span class="vars__name">
+                    <i aria-hidden="true">#</i>
+                    {r.name}
+                  </span>
+                  <span class="vars__value">
+                    <code>{r.value}</code>
+                  </span>
+                  <span class="vars__note">{r.note}</span>
+                </li>
+              ))
+            }
+          </ul>
+      </div>
+    </section>
+
+    <!-- 05 the test -->
+    <section class="sec" id="test" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(6)} · {c.test.label}</p>
+        <h2>{c.test.title}</h2>
+        {c.test.body.map((p) => <p>{p}</p>)}
+      </div>
+      <ul class="facts">
+        {
+          c.test.facts.map((f, i) => (
+            <li class="rv-card" style={`--d:${i * 70}ms`}>
+              <b>{f.title}</b>
+              <span>{f.body}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <!-- 06 results -->
+    <section class="sec" id="results" data-spy>
+      <div data-reveal class="sec__block">
+        <div class="sec__copy rv-card">
+          <p class="eyebrow">{n(7)} · {c.results.label}</p>
+          <h2>{c.results.title}</h2>
+          {c.results.body.map((p) => <p>{p}</p>)}
+        </div>
+        <div class="card chart rv-card" style="--d:90ms">
+          <ul class="key">
+            {
+              c.results.key.map((k, i) => (
+                <li data-pick={i + 1}>
+                  <div class={`key__phone key__phone--${i + 1} phone`}>
+                    <i class="phone__btn" />
+                    <i class="phone__btn" />
+                    <i class="phone__btn" />
+                    <i class="phone__btn" />
+                    <div class="phone__screen">
+                      <Image src={designShots[i]} alt={k.alt} widths={[240, 480, designShots[i].width]} sizes="180px" />
+                    </div>
+                    <i class="phone__island" />
+                  </div>
+                  <div class="key__text">
+                    <b>
+                      <i class={`sw sw--${i + 1}`} aria-hidden="true" />
+                      {k.name}
+                    </b>
+                    <span class="key__title">{k.title}</span>
+                    <span class="key__note">{k.note}</span>
+                  </div>
+                </li>
+              ))
+            }
+          </ul>
+          <div class="chart__cols">
+            {
+              charts.map((chart, ci) => (
+                <div class="chart__col">
+                  <h3>{chart.title}</h3>
+                  {chart.rows.map((row, ti) => (
+                    <div class="bars" data-grow>
+                      <p>{c.results.tasks[ti]}</p>
+                      {row.map((v, di) => (
+                        <div class="bars__row" data-d={di + 1}>
+                          <i class={`sw--${di + 1}`} style={`--v:${v};--max:${chart.max};--d:${100 + ci * 120 + di * 80}ms`} />
+                          <b>
+                            <span class="sr-only">Design {di + 1}: </span>
+                            {v}
+                            {chart.unit}
+                          </b>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ))
+            }
+            <div class="chart__col chart__col--rating">
+              <div class="rate__head">
+                <h3>{c.results.rating.title}</h3>
+                <p>{c.results.rating.question}</p>
+              </div>
+              {
+                c.results.rating.values.map((value, di) => (
+                  <div class={`rate rate--${di + 1}`} data-d={di + 1}>
+                    <span class="rate__key">
+                      <i class={`sw sw--${di + 1}`} aria-hidden="true" />
+                      Design {di + 1}
+                    </span>
+                    <span class="rate__value">
+                      <span class="stars" aria-hidden="true">
+                        {[0, 1, 2, 3, 4].map((k) => {
+                          const fill = starFill(Math.min(1, Math.max(0, Number(value) - k)));
+                          return (
+                            <span class="star">
+                              <svg viewBox="0 0 20 20">
+                                <polygon points={starPoints} />
+                              </svg>
+                              {fill > 0 && (
+                                <span class="star__fill" style={`width:${(fill * 100).toFixed(2)}%`}>
+                                  <svg viewBox="0 0 20 20">
+                                    <polygon points={starPoints} />
+                                  </svg>
+                                </span>
+                              )}
+                            </span>
+                          );
+                        })}
+                      </span>
+                      <b>
+                        {value}
+                        <span class="sr-only"> out of 5</span>
+                      </b>
+                    </span>
+                  </div>
+                ))
+              }
+            </div>
+          </div>
+          <p class="chart__note">{c.results.sample}</p>
+        </div>
+      </div>
+
+      <div data-reveal class="sec__block">
+        <h3 class="sec__sub rv-card">{c.results.subTitle}</h3>
+        <div class="pair pair--results">
+          <div class="card rv-card">
+            <p class="eyebrow">{c.results.recall.eyebrow}</p>
+            <p class="card__lead">{c.results.recall.title}</p>
+            <div class="testers">
+              {
+                c.results.recall.groups.map((g, i) => (
+                  <div class="testers__group" data-d={i + 1}>
+                    <div class="testers__head">
+                      <span class="rate__key">
+                        <i class={`sw sw--${i + 1}`} aria-hidden="true" />
+                        {g.label}
+                      </span>
+                      <span class="testers__count">
+                        <b>
+                          {g.recalled} of {g.total}
+                        </b>
+                        <span>{Math.round((g.recalled / g.total) * 100)}%</span>
+                      </span>
+                    </div>
+                    <div
+                      class="testers__dots"
+                      data-grow
+                      role="img"
+                      aria-label={`${g.recalled} of ${g.total} testers remembered the total`}
+                    >
+                      {Array.from({ length: g.total }, (_, k) =>
+                        k < g.recalled ? <i class="on" style={`--k:${k}`} /> : <i />,
+                      )}
+                    </div>
+                  </div>
+                ))
+              }
+            </div>
+            <p class="testers__legend">
+              <i aria-hidden="true" />
+              {c.results.recall.legend}
+            </p>
+            <p class="card__note">{c.results.recall.note}</p>
+          </div>
+          <div class="card rv-card" style="--d:90ms">
+            <p class="eyebrow">{c.results.preference.eyebrow}</p>
+            <p class="card__lead">{c.results.preference.title}</p>
+            {
+              c.results.preference.rows.map((r, i) => (
+                <div class="pref" data-d={i + 1} data-grow>
+                  <div class="pref__bar">
+                    <i class={`sw--${i + 1}`} style={`--v:${r.value};--d:${100 + i * 80}ms`} />
+                    <i class="sw--live" />
+                  </div>
+                  <p>
+                    <b>
+                      {r.value}% <span class="only-wide">chose </span>
+                      {r.label}
+                    </b>
+                    <span>
+                      {100 - r.value}% <span class="only-wide">chose </span>
+                      {c.results.preference.live}
+                    </span>
+                  </p>
+                </div>
+              ))
+            }
+            <Comment class="pref__comment" text={c.results.preference.comment} />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 what went live -->
+    <section class="sec" id="live" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(8)} · {c.live.label}</p>
+        <h2>{c.live.title}</h2>
+        {c.live.body.map((p) => <p>{p}</p>)}
+      </div>
+      <div class="fig panel panel--green stage rv-card">
+        <div class="canvas" style="--cw:1056;--ch:616;--mcw:350;--mch:452">
+          <span class="at chiprow chiprow--start rv-pop" style="--x:32;--y:32;--w:229.2;--mx:18;--my:18;--mw:148;--d:300ms">
+            <Status status={c.live.status} />
+          </span>
+          <Phone
+            pos="--x:270;--y:70;--w:229.2;--mx:18;--my:66;--mw:148"
+            src={shippedSummary}
+            alt={c.live.summary.alt}
+            delay={120}
+          />
+          <Phone
+            pos="--x:557;--y:70;--w:229.2;--mx:184;--my:66;--mw:148"
+            src={shippedSheet}
+            alt={c.live.sheet.alt}
+            delay={210}
+          />
+          <span class="at sticker rv-pop" style="--x:82;--y:214;--mx:48;--my:393;--r:3deg;--d:560ms">
+            <span class="only-wide">{c.live.summary.sticker}</span>
+            <span class="only-narrow">{c.live.summary.short}</span>
+          </span>
+          <span class="at sticker rv-pop" style="--x:800;--y:318;--mx:202;--my:395;--r:-3deg;--d:680ms">
+            <span class="only-wide">{c.live.sheet.sticker}</span>
+            <span class="only-narrow">{c.live.sheet.short}</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 learnings -->
+    <section class="sec" id="learnings" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(9)} · {c.learnings.label}</p>
+        <h2>{c.learnings.title}</h2>
+        {c.learnings.body.map((p) => <p>{p}</p>)}
+      </div>
+      <div class="trio">
+        {
+          c.learnings.cards.map((l, i) => (
+            <div class="card card--sm rv-card" style={`--d:${i * 80}ms`}>
+              <p class="eyebrow">{n(i + 1)}</p>
+              <h3>{l.title}</h3>
+              <p>{l.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="next frame" data-reveal>
+      <span class="frame-label">{c.next.frameLabel}</span>
+      <div class="next__frame rv-card">
+        <a class="next__card" href={`/work/${next.slug}/`}>
+          <span class="next__copy">
+            <span class="eyebrow">{next.eyebrow}</span>
+            <span class="next__title">{next.title.join(' ')}</span>
+          </span>
+          <span class="btn">
+            <svg viewBox="0 0 11 13" aria-hidden="true"
+              ><path d="M1.5 1.6v9.8l8-4.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+              ></path></svg
+            >
+            {cta}
+          </span>
+        </a>
+        <span class="selbox" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<style>
+  /* ---------- layout ---------- */
+  .cs {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+    margin-top: 56px;
+  }
+  .cs__main {
+    display: flex;
+    flex-direction: column;
+    gap: 112px;
+    min-width: 0;
+    /* the figures respond to the width of this column, not of the window */
+    container: cs / inline-size;
+  }
+
+  /* the section list, drawn like a layers panel */
+  .rail {
+    position: sticky;
+    /* under the pinned "Back to work" button (20px + 36px + 16px) */
+    top: 72px;
+    padding: 18px 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .rail__title {
+    padding: 0 8px 8px;
+    color: var(--faint);
+    font: 400 11px/14px var(--font-mono);
+    letter-spacing: 0;
+  }
+  .rail ol {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rail a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    color: var(--ink-2);
+    font: 500 13px/16px var(--font-body);
+    text-decoration: none;
+    transition:
+      background-color 0.15s linear,
+      color 0.15s linear;
+  }
+  .rail a span {
+    flex: none;
+    width: 2ch;
+    color: var(--faint);
+    font: 400 12px/1 var(--font-mono);
+    transition: color 0.15s linear;
+  }
+  .rail a:hover {
+    background: #f1ecdd;
+  }
+  .rail a.is-active {
+    background: #e5f4ff;
+    color: var(--ink);
+  }
+  .rail a.is-active span {
+    color: var(--blue);
+  }
+
+  /* ---------- header ---------- */
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 56px;
+    align-items: start;
+  }
+  .head__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .head__text .eyebrow {
+    margin-top: 20px;
+  }
+  .head__title {
+    margin-top: 12px;
+    font: 600 48px/54px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .head__sum {
+    max-width: 600px;
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .details {
+    margin: 0;
+    padding: 10px 24px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .details div {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px 0;
+  }
+  .details div + div {
+    border-top: 1px solid var(--line);
+  }
+  .details dt {
+    color: var(--faint);
+    font: 400 11px/20px var(--font-mono);
+    letter-spacing: 0;
+  }
+  .details dd {
+    margin: 0;
+    font: 500 14px/20px var(--font-body);
+  }
+
+  /* ---------- shared pieces ---------- */
+  .card {
+    padding: 32px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--card);
+  }
+  .card--flush {
+    padding: 0;
+    overflow: hidden;
+  }
+  .card--sm {
+    padding: 28px 28px 30px;
+    border-radius: 20px;
+  }
+  .card h3,
+  .sec__sub {
+    font: 600 24px/30px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .card > p:not(.eyebrow),
+  .card__copy > p:not(.eyebrow) {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 23px;
+  }
+  .card__copy {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: 28px 32px 32px;
+  }
+  .card__copy :global(.card__comment) {
+    margin-top: 8px;
+  }
+  .card--sm {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+  }
+  .card--sm h3 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .fig {
+    border-radius: 28px;
+  }
+  .sw {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 1px solid var(--ink);
+    border-radius: 3px;
+  }
+  .sw--1 {
+    background: var(--yellow);
+  }
+  .sw--2 {
+    background: var(--green);
+  }
+  .sw--live {
+    background: var(--line);
+  }
+  .cs :global(.only-narrow) {
+    display: none;
+  }
+
+  /* ---------- stats ---------- */
+  .stats,
+  .facts {
+    display: grid;
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stats li {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 26px 28px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .stats b {
+    font: 600 44px/48px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .stats span {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  /* ---------- sections ---------- */
+  .sec,
+  .sec__block {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+  .sec__copy {
+    display: grid;
+    gap: 14px;
+    max-width: 760px;
+  }
+  .sec__copy h2 {
+    font: 600 32px/38px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .sec__copy p:not(.eyebrow) {
+    max-width: 680px;
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 27px;
+  }
+  .split {
+    display: grid;
+    gap: 24px;
+  }
+  .split--brief {
+    grid-template-columns: 500fr 532fr;
+  }
+  .split--proto {
+    grid-template-columns: 380fr 652fr;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .trio {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  /* 01 */
+  .constraints {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 24px;
+  }
+  .constraints .card {
+    display: grid;
+    align-content: center;
+    gap: 12px;
+    padding: 36px 40px;
+  }
+  .constraints h3 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .constraints .card > p:not(.eyebrow) {
+    font-size: 16px;
+    line-height: 25px;
+  }
+
+  /* 02: frame label, status chips and the selection around the chosen option */
+  .flabel {
+    width: auto;
+    color: var(--faint);
+    font-family: var(--font-body);
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .chiprow {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .chiprow--start {
+    justify-content: flex-start;
+  }
+  .chiprow :global(.status) {
+    gap: calc(6 * var(--u));
+    height: calc(30 * var(--u));
+    min-height: 22px;
+    padding: 0 calc(13 * var(--u)) 0 calc(12 * var(--u));
+    font-size: max(10px, calc(13 * var(--u)));
+  }
+  .sel {
+    aspect-ratio: 245 / 500;
+    border: 1.5px solid var(--blue);
+    pointer-events: none;
+  }
+  .sel b {
+    position: absolute;
+    left: -1.5px;
+    bottom: calc(100% + 6px);
+    padding: 3px 6px;
+    border-radius: 2px;
+    background: var(--blue);
+    color: #fff;
+    font: 500 max(10px, calc(11 * var(--u))) / 1.2 var(--font-body);
+    white-space: nowrap;
+  }
+  .sel i {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--blue);
+    background: #fff;
+  }
+  .sel i:nth-of-type(1) {
+    left: -5px;
+    top: -5px;
+  }
+  .sel i:nth-of-type(2) {
+    right: -5px;
+    top: -5px;
+  }
+  .sel i:nth-of-type(3) {
+    left: -5px;
+    bottom: -5px;
+  }
+  .sel i:nth-of-type(4) {
+    right: -5px;
+    bottom: -5px;
+  }
+
+  /* 03 directions: a titled strip per group; strips wider than their panel
+     scroll sideways */
+  .dgroup {
+    display: grid;
+    gap: 14px;
+  }
+  .dgroup__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .dgroup__head h3 {
+    font: 600 17px/21px var(--font-body);
+  }
+  .dgroup__head span {
+    color: var(--faint);
+    font-size: 13px;
+    line-height: 16px;
+  }
+  .strip {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    border-radius: 28px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  .strip:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .strip > .stage {
+    width: calc(var(--sw) * 100%);
+  }
+  .sel.sel--box {
+    aspect-ratio: var(--ar);
+  }
+
+  /* 04: the bottom of each design, hanging from the top of its panel */
+  .bezel {
+    --bw: calc(var(--_w) * var(--u));
+    --so: calc(var(--bw) * 0.031);
+    aspect-ratio: 320 / 372;
+    border-radius: 0 0 calc(var(--bw) * 0.156) calc(var(--bw) * 0.156);
+    background: var(--ink);
+    box-shadow: var(--so) var(--so) 0 var(--shadow);
+  }
+  .bezel__screen {
+    position: absolute;
+    inset: 0 3.75% 3.23%;
+    overflow: hidden;
+    border-radius: 0 0 calc(var(--bw) * 0.122) calc(var(--bw) * 0.122);
+    background: #fff;
+  }
+  .bezel__screen img {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+  }
+
+  /* 04 */
+  .shots img {
+    width: 100%;
+    height: auto;
+  }
+  /* The disclaimer note never covers the screens. Wide column: beside the text
+     that introduces the two canvases. Narrower column: under that text. Phone:
+     in the empty corner of the panel, next to the conditional canvas. */
+  .decision {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .cs :global(.note--aside) {
+    position: relative;
+    align-self: flex-end;
+    width: 204px;
+    margin: 6px 28px -6px 0;
+    rotate: -3deg;
+  }
+  .cs :global(.note--panel) {
+    display: none;
+  }
+  @container cs (min-width: 1000px) {
+    .cs :global(.note--aside) {
+      position: absolute;
+      right: 57px;
+      top: -4px;
+      margin: 0;
+    }
+  }
+  @media (max-width: 599px) {
+    .cs :global(.note--aside) {
+      display: none;
+    }
+    .cs :global(.note--panel) {
+      display: block;
+    }
+  }
+  /* the stat that made the case for conditional prototypes: a plain band under the problem */
+  .bigstat {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    padding: 28px 40px;
+  }
+  .bigstat b {
+    flex: none;
+    font: 600 56px/60px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .bigstat div {
+    display: grid;
+    gap: 6px;
+  }
+  .card .bigstat__label {
+    color: var(--ink);
+    font: 500 17px/25px var(--font-body);
+  }
+  .card .bigstat__note {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 21px;
+  }
+  .vars__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 28px;
+  }
+  .vars__head h3 {
+    font: 600 15px/20px var(--font-body);
+    letter-spacing: 0;
+  }
+  .vars__head span {
+    color: var(--faint);
+    font: 400 11px/14px var(--font-mono);
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .vars ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .vars li {
+    display: grid;
+    grid-template-columns: 170px 124px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 15px 28px;
+    border-top: 1px solid var(--line);
+  }
+  .vars__name {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font: 500 14px/20px var(--font-body);
+  }
+  .vars__name i {
+    color: var(--faint);
+    font: 400 12px/1 var(--font-mono);
+  }
+  .vars code {
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: #f1ecdd;
+    font: 400 12px/16px var(--font-mono);
+    white-space: nowrap;
+  }
+  .vars__note {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* 05 */
+  .facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .facts li {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .facts b {
+    font: 600 24px/30px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .facts span {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 21px;
+  }
+
+  /* 06: bars. Every bar carries its value, and the legend names the two designs. */
+  .chart {
+    display: grid;
+    gap: 28px;
+    padding: 32px 36px 28px;
+  }
+  /* the key: both screens again, each beside its chart colour and name, so
+     nobody has to remember which design was which */
+  .key {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 40px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .key li {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+  .key__phone {
+    --u: 1px;
+    --_w: 180;
+    position: relative;
+    flex: none;
+    width: calc(var(--_w) * 1px);
+    box-shadow: none;
+  }
+  .key__text {
+    display: grid;
+    gap: 6px;
+  }
+  .key__text b {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .key__text b {
+    font: 600 15px/20px var(--font-body);
+  }
+  .key__title {
+    color: var(--ink-2);
+    font: 500 15px/22px var(--font-body);
+  }
+  .key__note {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 19px;
+  }
+  /* With a mouse, pointing at one design fades the other design's numbers
+     everywhere in the results. */
+  [data-d] {
+    transition: opacity 0.18s linear;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #results:has([data-pick='1']:hover) [data-d='2'],
+    #results:has([data-pick='2']:hover) [data-d='1'] {
+      opacity: 0.22;
+    }
+  }
+  .chart__cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 200px;
+    gap: 48px;
+  }
+  .chart__col {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+  }
+  .chart h3 {
+    font: 600 15px/20px var(--font-body);
+    letter-spacing: 0;
+  }
+  .bars {
+    display: grid;
+    gap: 4px;
+  }
+  .bars p {
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .bars__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .bars__row i {
+    width: calc(var(--v) / var(--max) * (100% - 64px));
+    height: 16px;
+    border: 1px solid var(--ink);
+    border-radius: 0 4px 4px 0;
+  }
+  .bars__row b,
+  .pref p b {
+    font: 500 13px/16px var(--font-body);
+    white-space: nowrap;
+  }
+  /* Experience rating: five stars per design, filled to the average answer
+     (Figma 469:8041). The empty part of a star is --empty. */
+  .chart__col--rating {
+    --empty: #efe9da;
+    gap: 14px;
+  }
+  .rate__head {
+    display: grid;
+    gap: 6px;
+  }
+  .rate {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+  }
+  .rate__key {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-2);
+    font: 500 13px/16px var(--font-body);
+  }
+  .rate__value {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .rate__value b,
+  .testers__count b {
+    font: 600 20px/24px var(--font-display);
+  }
+  .stars {
+    display: flex;
+    gap: 4px;
+  }
+  .star {
+    position: relative;
+    width: 20px;
+    height: 20px;
+  }
+  .star svg {
+    display: block;
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+  .star polygon {
+    fill: var(--empty);
+    stroke: var(--ink);
+    stroke-width: 1;
+    stroke-linejoin: round;
+  }
+  .star__fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: flex;
+    overflow: hidden;
+  }
+  .rate--1 .star__fill polygon {
+    fill: var(--yellow);
+  }
+  .rate--2 .star__fill polygon {
+    fill: var(--green);
+  }
+  .rate__head p,
+  .chart__note {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 19px;
+  }
+  .chart__note {
+    color: var(--faint);
+  }
+  .pair > .card:not(.card--flush) {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+  }
+  .card .card__lead {
+    color: var(--ink-2);
+    font: 500 15px/22px var(--font-body);
+  }
+  .card .card__note {
+    font-size: 14px;
+    line-height: 21px;
+  }
+  /* 5-second test: one dot per tester, filled when they remembered the total
+     (Figma 469:8284). The filled dots fill in one after another once their
+     group is fully on screen (data-grow, motion.ts). */
+  .testers {
+    --empty: #efe9da;
+    display: grid;
+    gap: 20px;
+    max-width: 354px;
+  }
+  .testers__group {
+    display: grid;
+    gap: 10px;
+  }
+  .testers__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .testers__count {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .testers__count span {
+    color: var(--muted);
+    font: 500 13px/16px var(--font-body);
+  }
+  .testers__dots {
+    display: grid;
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .testers__dots i {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--empty);
+  }
+  .testers__dots i.on {
+    background: var(--fill);
+    box-shadow: inset 0 0 0 1px var(--ink);
+    transition:
+      background-color 0.3s var(--ease-out) calc(120ms + var(--k) * 45ms),
+      box-shadow 0.3s var(--ease-out) calc(120ms + var(--k) * 45ms);
+  }
+  /* each design's dots take its key colour */
+  .testers__group[data-d='1'] {
+    --fill: var(--yellow);
+  }
+  .testers__group[data-d='2'] {
+    --fill: var(--green);
+  }
+  :global(html.js) .testers__dots[data-grow]:not(.is-in) i.on {
+    background: var(--empty);
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+  .testers__legend {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 16px;
+  }
+  .testers__legend i {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    /* centred on the first line, whatever size the text is */
+    margin-top: calc((1lh - 12px) / 2);
+    border-radius: 50%;
+    background: #efe9da;
+  }
+  .pref {
+    display: grid;
+    gap: 7px;
+  }
+  .pref__bar {
+    display: flex;
+    gap: 2px;
+    height: 18px;
+  }
+  .pref__bar i {
+    border: 1px solid var(--ink);
+  }
+  .pref__bar i:first-child {
+    flex: 0 0 calc(var(--v) * 1%);
+    border-radius: 4px 0 0 4px;
+  }
+  .pref__bar i:last-child {
+    flex: 1;
+    border-radius: 0 4px 4px 0;
+  }
+  .pref p {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .pref p > span {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 16px;
+    text-align: right;
+  }
+
+  /* bars and stacked segments grow from the left once their own pair is fully
+     on screen (data-grow, watched in motion.ts), not when the section arrives. */
+  .bars__row i,
+  .pref__bar i:first-child {
+    transform-origin: 0 50%;
+    transition: scale 0.9s var(--ease-out) var(--d, 0ms);
+  }
+  :global(html.js) [data-grow]:not(.is-in) .bars__row i,
+  :global(html.js) [data-grow]:not(.is-in) .pref__bar i:first-child {
+    scale: 0 1;
+  }
+
+  /* ---------- next case study ---------- */
+  .next__frame {
+    position: relative;
+  }
+  .next__card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 36px 40px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--card);
+    text-decoration: none;
+  }
+  .next__copy {
+    display: grid;
+    gap: 10px;
+  }
+  .next__title {
+    font: 600 32px/38px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .next__card:hover .btn {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  /* ---------- 00 take the test ----------
+     A blue Figma flow-start chip over a selected-frame outline: the one place
+     on the page that asks the reader to do something before reading on. */
+  .try {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    scroll-margin-top: 48px;
+  }
+  .try__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px 3px 6px;
+    border-radius: 4px;
+    background: var(--blue);
+    color: #fff;
+    font: 500 11px/1.2 var(--font-body);
+    white-space: nowrap;
+  }
+  .try__chip :global(.try__play) {
+    width: 10px;
+    height: 10px;
+  }
+  .try__card {
+    display: flex;
+    align-items: center;
+    gap: 56px;
+    width: 100%;
+    padding: 40px 44px;
+    border: 1.5px solid var(--blue);
+    border-radius: 28px;
+    background: var(--card);
+  }
+  .try__copy {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 14px;
+    justify-items: start;
+  }
+  .try__copy h2 {
+    max-width: 290px;
+    font: 600 32px/38px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .try__copy > p:not(.eyebrow) {
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 27px;
+  }
+  .try__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    padding-top: 10px;
+  }
+  .try__actions .btn {
+    padding: 0 22px 0 20px;
+  }
+  .try__actions :global(.try__icon) {
+    width: 16px;
+    height: 16px;
+  }
+  .try__actions span {
+    color: var(--faint);
+    font-size: 13px;
+  }
+  .score {
+    flex: none;
+    width: 400px;
+  }
+  .score__title {
+    margin-bottom: 12px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .score__head,
+  .score__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 104px 64px;
+    gap: 12px;
+    align-items: center;
+  }
+  .score__head {
+    padding-bottom: 8px;
+    color: var(--faint);
+    font: 400 11px/20px var(--font-mono);
+    letter-spacing: 0;
+  }
+  .score__head span:last-child,
+  .score__you {
+    display: flex;
+    justify-content: center;
+  }
+  .score__row {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .score__row:last-of-type {
+    border-bottom: 1px solid var(--line);
+  }
+  .score__label {
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .score__testers {
+    font: 600 19px/1.2 var(--font-display);
+    white-space: nowrap;
+  }
+  .score__blank {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 32px;
+    border: 1.5px dashed var(--blue);
+    border-radius: 7px;
+    background: rgba(13, 153, 255, 0.08);
+    color: var(--blue);
+    font: 600 17px/1 var(--font-display);
+    font-style: normal;
+  }
+  .score__note {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 19px;
+  }
+
+  /* ---------- no rail under 1100 ---------- */
+  @media (max-width: 1099px) {
+    .cs {
+      display: block;
+      margin-top: 48px;
+    }
+    .rail {
+      display: none;
+    }
+    .cs__main {
+      gap: 96px;
+    }
+    .head__title {
+      font-size: 40px;
+      line-height: 44px;
+    }
+  }
+  /* ---------- narrower content column ---------- */
+  @container cs (max-width: 859px) {
+    .head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+    .split--proto,
+    .pair--results,
+    .trio {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .chart__cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px 40px;
+    }
+    .chart__col--rating {
+      grid-column: 1 / -1;
+    }
+    .key li {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 16px;
+    }
+  }
+  @container cs (max-width: 859px) {
+    .try__card {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 32px;
+    }
+    .score {
+      width: auto;
+    }
+  }
+  @container cs (max-width: 639px) {
+    .try__card {
+      gap: 24px;
+      padding: 24px 22px 26px;
+    }
+    .try__copy h2 {
+      font-size: 28px;
+      line-height: 32px;
+    }
+    .try__actions {
+      display: grid;
+      width: 100%;
+    }
+    .try__actions .btn {
+      justify-content: center;
+    }
+    .score {
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+    }
+    .score__head,
+    .score__row {
+      grid-template-columns: minmax(0, 1fr) 92px 48px;
+    }
+    .split--brief,
+    .pair,
+    .chart__cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .constraints {
+      grid-template-rows: none;
+    }
+  }
+
+  /* between phone and small tablet the option names above the two phones no
+     longer fit beside the status chips, so only the chips stay */
+  @media (min-width: 600px) {
+    @container cs (max-width: 700px) {
+      .flabel,
+      .sel b {
+        display: none;
+      }
+    }
+  }
+
+  /* ---------- phone ---------- */
+  @media (max-width: 599px) {
+    .cs {
+      margin-top: 32px;
+    }
+    .cs__main {
+      gap: 72px;
+    }
+    .cs :global(.only-wide) {
+      display: none;
+    }
+    .cs :global(.only-narrow) {
+      display: block;
+    }
+    .cs :global(span.only-narrow) {
+      display: inline;
+    }
+    .head__text .eyebrow {
+      margin-top: 16px;
+    }
+    .head__title {
+      margin-top: 10px;
+      font-size: 30px;
+      line-height: 34px;
+    }
+    .head__sum {
+      margin-top: 16px;
+      font-size: 16px;
+      line-height: 25px;
+    }
+    .details {
+      padding: 8px 20px;
+    }
+    .details div {
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 12px;
+      padding: 13px 0;
+    }
+
+    /* tiles become rows of one card */
+    .stats,
+    .facts {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      padding: 6px 20px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--card);
+    }
+    .stats li,
+    .facts li {
+      padding: 16px 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+    .stats li + li,
+    .facts li + li {
+      border-top: 1px solid var(--line);
+    }
+    .stats li {
+      grid-template-columns: 96px minmax(0, 1fr);
+      align-items: center;
+      gap: 14px;
+    }
+    .stats b {
+      font-size: 32px;
+      line-height: 36px;
+    }
+    .stats span {
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .facts {
+      padding-inline: 22px;
+    }
+    .facts li {
+      gap: 4px;
+    }
+    .facts b {
+      font-size: 20px;
+      line-height: 26px;
+    }
+
+    .sec,
+    .sec__block {
+      gap: 16px;
+    }
+    .sec__copy {
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .sec__copy h2 {
+      font-size: 26px;
+      line-height: 32px;
+    }
+    .sec__copy p:not(.eyebrow) {
+      font-size: 16px;
+      line-height: 25px;
+    }
+    .split,
+    .pair,
+    .trio {
+      gap: 16px;
+    }
+    .fig {
+      border-radius: 24px;
+    }
+    .card {
+      padding: 24px 22px;
+      border-radius: 20px;
+    }
+    .card--flush {
+      padding: 0;
+    }
+    .card--sm h3,
+    .card__copy h3,
+    .constraints h3,
+    .sec__sub {
+      font-size: 22px;
+      line-height: 28px;
+    }
+    .sec__sub {
+      margin-top: 20px;
+    }
+    .constraints {
+      gap: 16px;
+    }
+    .constraints .card {
+      gap: 10px;
+      padding: 24px 22px;
+    }
+    .constraints .card > p:not(.eyebrow) {
+      font-size: 15px;
+      line-height: 23px;
+    }
+    .card__copy {
+      gap: 8px;
+      padding: 22px 22px 24px;
+    }
+    .sel {
+      aspect-ratio: 160 / 323.4;
+    }
+    .chiprow,
+    .chiprow--start {
+      justify-content: center;
+    }
+    .chiprow--start {
+      justify-content: flex-start;
+    }
+    .bezel {
+      aspect-ratio: 260 / 306;
+    }
+    .bigstat {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 22px 22px 24px;
+    }
+    .bigstat b {
+      font-size: 48px;
+      line-height: 52px;
+    }
+    .card .bigstat__label {
+      font-size: 16px;
+      line-height: 24px;
+    }
+    .vars__head {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 18px 22px 16px;
+    }
+    .vars li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 12px;
+      padding: 13px 22px 14px;
+    }
+    .vars__note {
+      grid-column: 1 / -1;
+    }
+    .chart {
+      gap: 26px;
+      padding: 24px 22px 22px;
+    }
+    .key {
+      gap: 16px;
+    }
+    .key li {
+      gap: 14px;
+    }
+    .key__phone {
+      --_w: 120;
+    }
+    .key__text {
+      gap: 4px;
+    }
+    .key__title {
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .pair > .card:not(.card--flush) {
+      gap: 14px;
+    }
+    .testers {
+      max-width: 295px;
+    }
+    .strip {
+      border-radius: 24px;
+    }
+    .strip > .stage {
+      width: calc(var(--msw) * 100%);
+    }
+    .sel.sel--box {
+      aspect-ratio: var(--mar);
+    }
+    .dgroup__head h3 {
+      font-size: 15px;
+      line-height: 18px;
+    }
+    .testers__dots {
+      gap: 5px;
+    }
+    .next__card {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 26px 22px 28px;
+      border-radius: 20px;
+    }
+    .next__title {
+      font-size: 26px;
+      line-height: 32px;
+    }
+  }
+</style>

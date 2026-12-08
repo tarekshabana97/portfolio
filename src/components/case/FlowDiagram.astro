@@ -1,0 +1,334 @@
+---
+// The checkout flow diagram, Figma 479:9396 (desktop) and 479:9472 (phone).
+// Wide screens get the drawn diagram (an inline SVG built from the Figma
+// positions below); narrower ones, and screen readers, get the same paths as
+// lanes of steps.
+import { checkout as c } from '../../data/checkout';
+
+type Kind = 'screen' | 'decision' | 'action' | 'end';
+// x, y, w, h, kind, lines
+const boxes: [number, number, number, number, Kind, string[]][] = [
+  [192, 32, 92, 44, 'screen', ['Checkout']],
+  [300, 32, 140, 44, 'decision', ['Keep the selected', 'method?']],
+  [800, 32, 90, 44, 'action', ['Tap Pay']],
+  [906, 32, 118, 44, 'end', ['Payment', 'success']],
+  [432, 120, 106, 44, 'screen', ['Methods', 'bottom sheet']],
+  [555, 120, 80, 44, 'decision', ['Saved or', 'new?']],
+  [662, 120, 122, 44, 'action', ['Tap “Add card or', 'wallet and pay”']],
+  [800, 120, 90, 44, 'screen', ['Add it, then', 'pay']],
+  [192, 216, 92, 44, 'screen', ['Checkout']],
+  [300, 216, 140, 44, 'action', ['Pick a method']],
+  [662, 216, 122, 44, 'action', ['Tap “Add card or', 'wallet and pay”']],
+  [800, 216, 90, 44, 'screen', ['Add it, then', 'pay']],
+  [906, 216, 118, 44, 'end', ['Payment', 'success']],
+  [208, 328, 150, 40, 'action', ['Apply an offer']],
+  [374, 328, 196, 40, 'screen', ['Discount comes off, total', 'updates']],
+  [208, 376, 150, 40, 'action', ['Switch on the', 'donation']],
+  [374, 376, 196, 40, 'screen', ['Donation added, total updates']],
+  [208, 424, 150, 40, 'action', ['Switch on Pay with', 'Flash']],
+  [374, 424, 196, 40, 'screen', ['Rewards pay part, the card', 'pays the rest']],
+  [800, 376, 150, 40, 'action', ['Then tap Pay, as', 'above']],
+];
+// polylines that end in an arrowhead
+const arrows: number[][] = [
+  [284, 54, 300, 54],
+  [440, 54, 800, 54],
+  [890, 54, 906, 54],
+  [370, 76, 370, 142, 432, 142],
+  [538, 142, 555, 142],
+  [635, 142, 662, 142],
+  [784, 142, 800, 142],
+  [595, 120, 595, 98, 845, 98, 845, 76],
+  [890, 142, 965, 142, 965, 76],
+  [284, 238, 300, 238],
+  [440, 238, 662, 238],
+  [784, 238, 800, 238],
+  [890, 238, 906, 238],
+  [358, 348, 374, 348],
+  [358, 396, 374, 396],
+  [358, 444, 374, 444],
+  [732, 396, 800, 396],
+];
+// plain joining lines
+const lines: number[][] = [
+  [570, 348, 732, 348],
+  [570, 396, 732, 396],
+  [570, 444, 732, 444],
+  [732, 348, 732, 444],
+];
+const tags: [number, number, string][] = [
+  [450, 48.5, 'Yes'],
+  [376, 96.5, 'No'],
+  [604, 92.5, 'Saved'],
+  [636, 156.5, 'New'],
+];
+const laneHeads: [number, string, string[]][] = [
+  [48.45, 'Existing user', ['Method saved']],
+  [232.45, 'New user', ['Nothing saved']],
+  [328.45, 'Add-ons', ['Either user, on the', 'checkout, before paying']],
+];
+const pts = (p: number[]) => p.reduce((s, v, i) => s + (i % 2 ? `,${v}` : `${i ? ' ' : ''}${v}`), '');
+// the arrowhead points along the last segment
+const head = (p: number[]) => {
+  const [x0, y0, x1, y1] = p.slice(-4);
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  const r = (d: number) => [x1 - 4.4 * Math.cos(a + d), y1 - 4.4 * Math.sin(a + d)];
+  const [l, m] = [r(Math.PI / 4), r(-Math.PI / 4)];
+  return `${l[0].toFixed(2)},${l[1].toFixed(2)} ${x1},${y1} ${m[0].toFixed(2)},${m[1].toFixed(2)}`;
+};
+// baseline of line i of n, centred in a box (12px text on 15px lines)
+const base = (y: number, h: number, i: number, n: number) => y + h / 2 + 4.36 + (i - (n - 1) / 2) * 15;
+---
+
+<div class="flow">
+  <svg class="flow__map" viewBox="0 0 1056 512" aria-hidden="true">
+    <rect class="f-card" x="0.5" y="0.5" width="1055" height="511" rx="27.5"></rect>
+    {
+      laneHeads.map(([y, title, sub]) => (
+        <>
+          <text class="f-lane" x="32" y={y}>
+            {title}
+          </text>
+          {sub.map((t, i) => (
+            <text class="f-sub" x="32" y={y + 19.9 + i * 16}>
+              {t}
+            </text>
+          ))}
+        </>
+      ))
+    }
+    <path class="f-div" d="M32 191.5H1024M32 287.5H1024"></path>
+    <rect class="f-addons" x="192" y="312" width="832" height="168" rx="16"></rect>
+    {lines.map((p) => <polyline class="f-line" points={pts(p)} />)}
+    {
+      arrows.map((p) => (
+        <>
+          <polyline class="f-line" points={pts(p)} />
+          <polyline class="f-line" points={head(p)} />
+        </>
+      ))
+    }
+    {
+      tags.map(([x, y, t]) => (
+        <text class="f-tag" x={x} y={y}>
+          {t}
+        </text>
+      ))
+    }
+    {
+      boxes.map(([x, y, w, h, kind, ls]) => (
+        <g class={`f-box f-box--${kind}`}>
+          <rect
+            x={kind === 'screen' ? x + 0.5 : kind === 'decision' ? x + 0.75 : x}
+            y={kind === 'screen' ? y + 0.5 : kind === 'decision' ? y + 0.75 : y}
+            width={kind === 'screen' ? w - 1 : kind === 'decision' ? w - 1.5 : w}
+            height={kind === 'screen' ? h - 1 : kind === 'decision' ? h - 1.5 : h}
+            rx={kind === 'decision' ? h / 2 - 0.75 : 10}
+          />
+          {ls.map((t, i) => (
+            <text x={x + w / 2} y={base(y, h, i, ls.length)}>
+              {t}
+            </text>
+          ))}
+        </g>
+      ))
+    }
+  </svg>
+
+  <div class="flow__lanes">
+    {
+      c.flows.lanes.map((lane) => (
+        <div class="lane">
+          <h3>
+            {lane.title}
+            <span>{lane.sub}</span>
+          </h3>
+          {lane.paths.map((path) => (
+            <div class="lane__path">
+              {path.label && <p class="lane__label">{path.label}</p>}
+              <ol>
+                {path.steps.map(([kind, label]) => (
+                  <li class={`step step--${kind}`}>{label}</li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .flow__map {
+    display: block;
+    width: 100%;
+    height: auto;
+    font-family: var(--font-body);
+  }
+  .f-card {
+    fill: var(--card);
+    stroke: var(--line);
+  }
+  .f-lane {
+    fill: var(--ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .f-sub {
+    fill: var(--muted);
+    font-size: 12px;
+  }
+  .f-div {
+    stroke: var(--line);
+  }
+  .f-addons {
+    fill: var(--page);
+  }
+  .f-line {
+    fill: none;
+    stroke: var(--faint);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .f-tag {
+    fill: var(--faint);
+    font-size: 11px;
+  }
+  .f-box text {
+    fill: var(--ink);
+    font-size: 12px;
+    font-weight: 500;
+    text-anchor: middle;
+  }
+  .f-box--screen rect {
+    fill: #fff;
+    stroke: var(--line);
+  }
+  .f-box--decision rect {
+    fill: #fff;
+    stroke: var(--blue);
+    stroke-width: 1.5;
+  }
+  .f-box--decision text {
+    fill: #0a84d6;
+  }
+  .f-box--action rect {
+    fill: #f1ecdd;
+  }
+  .f-box--end rect {
+    fill: var(--ink);
+  }
+  .f-box--end text {
+    fill: #fff;
+    font-weight: 600;
+  }
+
+  /* lanes: the same paths as steps that wrap, for narrower screens and screen readers */
+  .flow__lanes {
+    display: grid;
+    gap: 12px;
+  }
+  .lane {
+    display: grid;
+    gap: 16px;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .lane h3 {
+    display: grid;
+    gap: 2px;
+    font: 600 15px/18px var(--font-body);
+  }
+  .lane h3 span {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 16px;
+  }
+  .lane__path {
+    display: grid;
+    gap: 8px;
+  }
+  .lane__label {
+    color: var(--muted);
+    font: 500 12px/16px var(--font-body);
+  }
+  .lane ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 0;
+    padding: 0;
+    list-style: none;
+  }
+  .step {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    color: var(--ink);
+    font: 500 12px/16px var(--font-body);
+  }
+  /* an arrow in the gap after every step but the last */
+  .step {
+    position: relative;
+  }
+  .step:not(:last-child) {
+    margin-right: 24px;
+  }
+  .step:not(:last-child)::after {
+    content: '→';
+    position: absolute;
+    top: 50%;
+    right: -18px;
+    translate: 0 -50%;
+    color: var(--faint);
+    font-weight: 400;
+  }
+  .step--screen {
+    border: 1px solid var(--line);
+    background: #fff;
+  }
+  .step--decision {
+    border: 1.5px solid var(--blue);
+    border-radius: 999px;
+    background: #fff;
+    color: #0a84d6;
+  }
+  .step--action {
+    background: #f1ecdd;
+  }
+  .step--end {
+    background: var(--ink);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* the drawn diagram needs about 900px to keep its 12px text readable */
+  .flow__lanes {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @container cs (max-width: 899px) {
+    .flow__map {
+      display: none;
+    }
+    .flow__lanes {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+    }
+  }
+</style>

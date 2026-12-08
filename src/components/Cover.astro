@@ -1,0 +1,371 @@
+---
+import type { CaseStudy } from '../data/site';
+import { cta } from '../data/site';
+import Status from './Status.astro';
+import CheckoutPanel from './panels/CheckoutPanel.astro';
+import InsightsPanel from './panels/InsightsPanel.astro';
+import LyrisePanel from './panels/LyrisePanel.astro';
+
+interface Props {
+  study: CaseStudy;
+}
+const { study } = Astro.props;
+const href = `/work/${study.slug}/`;
+const tone = { checkout: 'green', insights: 'yellow', lyrise: 'cream' }[study.slug];
+// The headline number as a note pinned to the device, in the panel's own Figma
+// coordinates: d = desktop panel (804 x 600, Figma 461:7606), m = phone panel
+// (350 wide, Figma 479:8147). The mockups stay centred; on desktop the card
+// sits by the panel edge, on phone it hangs below the panel over the copy.
+// Only LyRise shows a number (Tarek, 2026-11-15); a study without a `note`
+// gets no note.
+const NOTES = {
+  lyrise: {
+    mch: 322,
+    d: { card: [24, 134, 140], pin: [296, 204], lead: 'M296 204H164' },
+    m: { card: [24, 346, 172], pin: [120, 81], lead: 'M120 81H32V346' },
+  },
+} as const;
+// The LyRise cover's scene (LyriseScene.astro) draws the note itself, on the
+// after half of the laptop's screen, so the cover adds none of its own there.
+const sceneNote = study.slug === 'lyrise';
+const nt = study.note && !sceneNote ? NOTES[study.slug as keyof typeof NOTES] : undefined;
+const cardPos = nt
+  ? `--x:${nt.d.card[0]};--y:${nt.d.card[1]};--w:${nt.d.card[2]};--mx:${nt.m.card[0]};--my:${nt.m.card[1]};--mw:${nt.m.card[2]};--d:760ms`
+  : '';
+const pinPos = nt
+  ? `--x:${nt.d.pin[0] - 6};--y:${nt.d.pin[1] - 6};--w:12;--mx:${nt.m.pin[0] - 6};--my:${nt.m.pin[1] - 6};--mw:12;--d:640ms`
+  : '';
+---
+
+<!-- The link target (/#insights) is a plain marker before the cover: the cover
+     itself can be stuck to the top of the window, which moves it off its place. -->
+<span class="cover-anchor" id={study.slug}></span>
+<article class:list={['cover frame', { 'cover--note': nt }]} data-reveal data-cover={study.slug}>
+  <span class="frame-label">{study.frameLabel}</span>
+  <div class="cover__frame rv-card">
+    <div class="cover__card">
+      <div class="cover__copy">
+        <Status status={study.status} class="vt vt-text" style={`--vt:status-${study.slug}`} />
+        <div class="cover__text">
+          <p class="eyebrow vt vt-text vt-eyebrow" style={`--vt:eyebrow-${study.slug}`}>{study.eyebrow}</p>
+          <h2 class="cover__title vt vt-text" style={`--vt:title-${study.slug}`}>
+            <a href={href}>{study.title[0]}{' '}<br />{study.title[1]}</a>
+          </h2>
+          <p class="cover__sum">{study.summary}</p>
+          <a class="btn" href={href} aria-label={`${cta}: ${study.title.join(' ')}`}>
+            <svg viewBox="0 0 11 13" aria-hidden="true"
+              ><path d="M1.5 1.6v9.8l8-4.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+              ></path></svg
+            >
+            {cta}
+          </a>
+        </div>
+      </div>
+      <div
+        class={`cover__panel panel panel--${tone} stage vt`}
+        style={`--vt:panel-${study.slug}`}
+      >
+        {study.slug === 'checkout' && <CheckoutPanel vt="dev-checkout" scene handoff={href} />}
+        {study.slug === 'insights' && <InsightsPanel vt="dev-insights" scene handoff={href} />}
+        {study.slug === 'lyrise' && <LyrisePanel vt="dev-lyrise" scene handoff={href} />}
+      </div>
+      {
+        nt && study.note && (
+          <div class="cover__note stage">
+            <div class="canvas" style={`--cw:804;--ch:600;--mcw:350;--mch:${nt.mch}`}>
+              <svg class="note__lead note__lead--d rv-fade" style="--d:640ms" viewBox="0 0 804 600" aria-hidden="true">
+                <path d={nt.d.lead} />
+              </svg>
+              <svg
+                class="note__lead note__lead--m rv-fade"
+                style="--d:640ms"
+                viewBox={`0 0 350 ${nt.mch}`}
+                aria-hidden="true"
+              >
+                <path d={nt.m.lead} />
+              </svg>
+              <i class="at note__pin rv-fade" style={pinPos} aria-hidden="true" />
+              <p class="at note__card rv-fade" style={cardPos}>
+                <span class="note__kicker">{study.note.kicker}</span>
+                <b class="note__value">{study.note.value}</b>
+                <span class="note__text">{study.note.text}</span>
+              </p>
+            </div>
+          </div>
+        )
+      }
+    </div>
+    <span class="selbox" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </div>
+</article>
+
+<style>
+  .cover-anchor {
+    display: block;
+  }
+  .cover ~ .cover-anchor {
+    margin-top: var(--stack-gap);
+  }
+  .cover__frame {
+    position: relative;
+  }
+  .cover__card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 540fr 804fr;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--card);
+  }
+  /* the panel and its note share the panel's grid cell */
+  .cover__copy {
+    grid-area: 1 / 1;
+  }
+  .cover__panel,
+  .cover__note {
+    grid-area: 1 / 2;
+  }
+  .cover__note {
+    position: relative;
+    z-index: 1;
+    align-self: start;
+    pointer-events: none;
+  }
+  .note__lead {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .note__lead path {
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .note__lead--m {
+    display: none;
+  }
+  .note__pin {
+    aspect-ratio: 1;
+    min-width: 10px;
+    border: 2.5px solid #fff;
+    border-radius: 50%;
+    background: var(--blue);
+  }
+  .note__card {
+    display: grid;
+    gap: calc(4 * var(--u));
+    padding: max(10px, calc(12 * var(--u))) max(12px, calc(16 * var(--u)));
+    border: 1.2px solid var(--ink);
+    border-radius: max(10px, calc(14 * var(--u)));
+    background: #fff;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .note__kicker {
+    color: var(--blue);
+    font: 500 max(10px, calc(11 * var(--u))) / 1.27 var(--font-body);
+  }
+  .note__value {
+    font: 600 max(24px, calc(32 * var(--u))) / 1.125 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .note__text {
+    color: var(--ink-2);
+    font-size: max(11px, calc(13 * var(--u)));
+    line-height: 1.38;
+  }
+  /* Taller cards (Tarek, 2026-11-17: "a bit longer vertically"). The scene keeps
+     its own 804 x 600 canvas and units; the panel gives it 36 canvas units of
+     room above and below (12% taller), so nothing is stretched or moved off the
+     panel's centre line. The panel draws the dot grid itself across the whole
+     height, in the canvas's units and at the canvas's old offset from the
+     panel's corner (3, 6), which is also where the view transition's window
+     draws its dots. The scene's clip reaches the panel's edges, so a close-up
+     fills the taller panel instead of ending in a hard line 36 units in.
+     Side by side only: stacked, the panel sits over the copy and the card is
+     already as tall as most windows. */
+  @media (min-width: 1100px) {
+    .cover__panel {
+      display: grid;
+      align-content: center;
+    }
+    .cover__panel::before {
+      --u: calc(100cqw / 804);
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(
+        circle,
+        var(--panel-dot) calc(1.25 * var(--u)),
+        transparent calc(1.8 * var(--u))
+      );
+      background-size: calc(42 * var(--u)) calc(42 * var(--u));
+      background-position: calc(3 * var(--u)) calc(6 * var(--u));
+      pointer-events: none;
+    }
+    .cover__panel > :global(.canvas) {
+      margin-block: calc(36 * var(--u));
+      background-image: none;
+    }
+    /* a plain length: Chrome takes no calc() here. The band is 36 units, never
+       more than 36px (a unit is at most 1px); the panel's own clip is the edge. */
+    .cover__panel > :global(.scene) {
+      overflow-clip-margin: 36px;
+    }
+    /* Replay stays 20 units from the panel's corner, as before: the scenes
+       place it from the canvas's corner, now 36 units inside the panel's */
+    .cover__panel :global(.scene .replay) {
+      bottom: calc(-16 * var(--u));
+    }
+    .cover__note > .canvas {
+      margin-top: calc(36 * var(--u));
+    }
+  }
+  .cover__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 28px;
+    padding: 39px 40px 47px 39px;
+  }
+  .cover__title {
+    max-width: 440px;
+    margin-top: 14px;
+    font: 600 40px/44px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .cover__title a {
+    text-decoration: none;
+  }
+  .cover__title a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+  /* the whole card opens the case study (motion.ts): hovering it lifts the button,
+     except over the Insights drag-to-compare, which is its own control */
+  @media (hover: hover) {
+    .cover__card {
+      cursor: pointer;
+    }
+    .cover__card:hover:not(:has(.compare__hit:hover, .compare__handle:hover)) .btn {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+  }
+  .cover__sum {
+    max-width: 400px;
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 25px;
+  }
+  .cover .btn {
+    margin-top: 26px;
+  }
+
+  /* The covers stack while the page scrolls: each one stops and the next slides
+     up over it, at every width. They all stop at the same top, --cover-top
+     (index.astro): the card centred in the window, or higher when the tallest
+     cover does not fit, so a cover only stops once its bottom is 16px above the
+     window's bottom and has been read in full. motion.ts also clips each cover
+     where the next one starts, so a taller cover never shows under a shorter
+     one. --p (0 to 1) is how far the next cover has covered this one: the
+     covered card eases back and fades toward the page. */
+  .cover {
+    position: sticky;
+    top: var(--cover-top, 40px);
+  }
+  /* minus the page's 32px scroll padding: a linked cover lands where it stops
+     (8px at least, for phone covers that stop above the window's top) */
+  .cover-anchor {
+    scroll-margin-top: max(8px, calc(var(--cover-top, 40px) - 32px));
+  }
+  /* A label only shows once its cover has landed on the one before: --lbl
+     (motion.ts) is 0 until then and the label fades in. The covered cover's own
+     label fades as the next one comes over it. */
+  .cover > .frame-label {
+    opacity: calc(var(--lbl, 1) * (1 - var(--p, 0)));
+    transition: opacity 0.2s linear;
+  }
+  /* hidden from the first paint, before motion.ts has measured anything */
+  .cover ~ .cover > .frame-label {
+    opacity: calc(var(--lbl, 0) * (1 - var(--p, 0)));
+  }
+  .cover__frame {
+    transform-origin: 50% 0;
+    scale: calc(1 - 0.04 * var(--p, 0));
+  }
+  .cover__card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--page);
+    opacity: calc(0.8 * var(--p, 0));
+    pointer-events: none;
+  }
+
+  /* stacked: device panel on top, copy under it */
+  @media (max-width: 1099px) {
+    .cover__card {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cover__panel,
+    .cover__note {
+      grid-area: 1 / 1;
+    }
+    .cover__copy {
+      grid-area: 2 / 1;
+    }
+    .cover__copy {
+      gap: 18px;
+      padding: 28px 32px 32px;
+    }
+    .cover__title {
+      margin-top: 10px;
+      font-size: 34px;
+      line-height: 38px;
+    }
+  }
+  @media (max-width: 599px) {
+    .cover__copy {
+      padding: 23px 22px 20px;
+    }
+    /* the note hangs 164 Figma px below the 350-wide panel, so the copy
+       starts under it (a percentage padding is a share of the card width) */
+    .cover--note .cover__copy {
+      padding-top: calc(23px + 164 / 350 * 100%);
+    }
+    .note__lead--d {
+      display: none;
+    }
+    .note__lead--m {
+      display: block;
+    }
+    .cover__title {
+      font-size: 30px;
+      line-height: 34px;
+    }
+    /* narrower than the 390 frame: let the title rewrap instead of keeping its two set lines */
+    @media (max-width: 389px) {
+      .cover__title {
+        text-wrap: balance;
+      }
+      .cover__title br {
+        display: none;
+      }
+    }
+    .cover__sum {
+      margin-top: 12px;
+    }
+    .cover .btn {
+      margin-top: 20px;
+    }
+  }
+</style>
+

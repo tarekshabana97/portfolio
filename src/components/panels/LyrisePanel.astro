@@ -1,0 +1,146 @@
+---
+import { Image } from 'astro:assets';
+import Comment from '../Comment.astro';
+import results from '../../assets/screens/lyrise-results.png';
+import { panelCopy } from '../../data/site';
+import LyriseScene from './LyriseScene.astro';
+
+interface Props {
+  vt?: string;
+  eager?: boolean;
+  /** the animated scene (LyriseScene.astro): the cover on the landing page and the case-study hero */
+  scene?: boolean;
+  /** on the cover: the case-study path whose hero carries the run on (cover-scene.ts) */
+  handoff?: string;
+}
+// The still panel below (laptop, screenshot, Tarek's comment) is no longer shown on
+// either page; it is kept here until Tarek decides where its pieces go.
+const { vt, eager, scene, handoff } = Astro.props;
+const name = (k: string) => (vt ? `;--vt:${vt}-${k}` : '');
+
+// Regions of lyrise-results.png as % of its height (t = top edge, b = distance
+// from the bottom), and when each one appears after the cover comes into view.
+const slices = [
+  { name: 'top', t: 0, b: 94.1, d: 1050 }, // app bar
+  { name: 'dock', t: 84.8, b: 0, d: 1100 }, // message box and footer
+  { name: 'ask', t: 6.9, b: 84.5, d: 1350 }, // the employer's request
+  { name: 'reply', t: 16, b: 79.9, d: 1700 }, // "Here are 3 candidates"
+  { name: 'card', t: 20.2, b: 61.75, d: 1900 }, // candidate A
+  { name: 'card', t: 38.25, b: 44.25, d: 2030 }, // candidate B
+  { name: 'card', t: 55.75, b: 26.2, d: 2160 }, // candidate C
+  { name: 'more', t: 73.9, b: 21.5, d: 2450 }, // generate new batch
+];
+// white covers over the three match bars; they slide away so the bars fill
+const bars = [
+  { t: 25.15, d: 2300 },
+  { t: 42.7, d: 2430 },
+  { t: 60.2, d: 2560 },
+];
+---
+
+<!-- data-open: motion.ts adds .is-open once the whole laptop is on screen, and
+     only then does the lid swing up and the screen fill. -->
+{scene && <LyriseScene vt={vt} handoff={handoff} />}
+{!scene && (
+<div class="canvas" style="--cw:804;--ch:600;--mcw:350;--mch:322" data-open>
+  <div
+    class:list={['at laptop rv-lift', { vt }]}
+    style={`--x:46;--y:82;--w:713;--mx:16;--my:28;--mw:318;--d:120ms;--f:10${name('a')}`}
+    data-float
+  >
+    <div class="laptop__lid">
+      <!-- The screenshot is stacked in slices (same file, different clip), so the
+           screen can replay the flow: the request, the reply, then each candidate. -->
+      <div class="laptop__screen ly">
+        {
+          slices.map((sl, k) => (
+            <Image
+              class={`ly__l ly__l--${sl.name}`}
+              style={`--t:${sl.t}%;--b:${sl.b}%;--d:${sl.d}ms`}
+              src={results}
+              alt={k === 0 ? 'LyRise AI Talent Matcher: three candidate profiles with match scores' : ''}
+              aria-hidden={k === 0 ? undefined : 'true'}
+              widths={[640, 1200, results.width]}
+              sizes="(max-width: 599px) 80vw, (max-width: 1099px) 70vw, 600px"
+              loading={eager ? 'eager' : 'lazy'}
+            />
+          ))
+        }
+        {bars.map((b) => <i class="ly__bar" style={`--t:${b.t}%;--d:${b.d}ms`} />)}
+      </div>
+      <i class="laptop__cam"></i>
+    </div>
+    <i class="laptop__base"></i>
+    <i class="laptop__lip"></i>
+  </div>
+  <Comment
+    class={`at rv-pop lyrise-comment${vt ? ' vt' : ''}`}
+    style={`--x:527;--y:44;--w:252;--mx:84;--my:213;--mw:252;--d:2900ms${name('c')}`}
+    text={panelCopy.lyrise.comment}
+  />
+</div>
+)}
+
+<style>
+  /* The lid starts folded down over the keyboard, towards the viewer, and swings
+     up on its hinge. Perspective makes the near edge wider, which is what tells
+     the eye it is opening up from the front. Once it is up the display comes on
+     and the screen fills in the order the product works. */
+  .laptop__lid {
+    transition: transform 0.95s cubic-bezier(0.3, 0.7, 0.2, 1) 0.35s;
+  }
+  .laptop__screen::after {
+    transition: opacity 0.3s linear 0.95s;
+  }
+
+  /* ---- the screen coming alive, slice by slice ---- */
+  .ly :global(.ly__l) {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(var(--t) 0 var(--b) 0);
+    transition:
+      opacity 0.4s linear var(--d),
+      transform 0.7s var(--ease-out) var(--d);
+  }
+  .ly :global(.ly__l--ask) {
+    transform-origin: 76% 12%;
+  }
+  .ly__bar {
+    position: absolute;
+    left: 67.3%;
+    top: var(--t);
+    width: 9.6%;
+    height: 2.2%;
+    background: #fff;
+    transform: scaleX(0);
+    transform-origin: 100% 50%;
+    transition: transform 0.65s var(--ease-out) var(--d);
+  }
+  :global(html.js) [data-open]:not(.is-open) .ly :global(.ly__l) {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  :global(html.js) [data-open]:not(.is-open) .ly :global(.ly__l--top) {
+    transform: none;
+  }
+  :global(html.js) [data-open]:not(.is-open) .ly :global(.ly__l--ask) {
+    transform: translateY(8px) scale(0.94);
+  }
+  :global(html.js) [data-open]:not(.is-open) .ly__bar {
+    transform: scaleX(1);
+  }
+  :global(html.js) [data-open]:not(.is-open) .laptop__lid {
+    transform: perspective(calc(var(--lw) * 2.4)) rotateX(-88deg);
+  }
+  :global(html.js) [data-open]:not(.is-open) .laptop__screen::after {
+    opacity: 1;
+  }
+  .canvas :global(.lyrise-comment) {
+    transform-origin: 0 100%;
+  }
+  /* the comment follows the screen, so it waits for the lid too */
+  :global(html.js) [data-open]:not(.is-open) :global(.lyrise-comment) {
+    opacity: 0;
+    scale: 0.86;
+  }
+</style>

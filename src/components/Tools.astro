@@ -1,0 +1,175 @@
+---
+// A slow strip of tool logos under the hero, after the logo strip in Framer's
+// Athos template: logos only, each on a soft tile. It starts with the first
+// tool (Figma) in the middle of the row. The list is laid out three times so
+// the loop has no seam: the second copy starts centred and the track travels
+// exactly one copy's width.
+// The logos are written into the page itself, once each, as SVG symbols, and
+// every tile points at its symbol. So they cost no extra requests and are on
+// screen with the first paint. Logos: CC0 "SVG Logos" set, Simple Icons, and
+// Mouseflow's own icon. Names are kept for screen readers and show on hover.
+import { tools } from '../data/site';
+
+const raw = import.meta.glob<string>('../assets/tools/*.svg', { query: '?raw', import: 'default', eager: true });
+// the largest share of a tile a logo may take, by width and by height
+const FIT_W = 0.56;
+const FIT_H = 0.52;
+const logos = tools.items.map((t) => {
+  const svg = raw[`../assets/tools/${t.icon}.svg`];
+  const [, w, h] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/)!.map(Number);
+  const k = Math.min(FIT_W / w, FIT_H / h);
+  return {
+    ...t,
+    viewBox: `0 0 ${w} ${h}`,
+    body: svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''),
+    size: `--fw:${(w * k).toFixed(4)};--fh:${(h * k).toFixed(4)}`,
+  };
+});
+---
+
+<section class="tools" aria-label={tools.label} data-reveal>
+  <svg class="tools__sprite" aria-hidden="true">
+    {logos.map((l) => <symbol id={`tool-${l.icon}`} viewBox={l.viewBox} set:html={l.body} />)}
+  </svg>
+  <p class="eyebrow tools__label rv-fade">{tools.label}</p>
+  <div class="tools__view rv-fade" style="--d:120ms">
+    <ul class="tools__track" style={`--n:${logos.length}`}>
+      {
+        [0, 1, 2].map((copy) =>
+          logos.map((l) => (
+            <li aria-hidden={copy === 1 ? undefined : 'true'} class:list={{ 'is-copy': copy !== 1 }}>
+              <span class="tools__tile">
+                <svg style={l.size} aria-hidden="true">
+                  <use href={`#tool-${l.icon}`} />
+                </svg>
+              </span>
+              <span class="tools__name">{l.name}</span>
+            </li>
+          )),
+        )
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .tools {
+    --tile: 88px;
+    --gap: 52px;
+    width: min(100% - 2 * var(--gutter), 1344px);
+    margin: 44px auto 0;
+    /* above the covers' dot layer (index.astro), which starts at the tiles'
+       bottom edge, so a tool's name on hover stays visible */
+    position: relative;
+    z-index: 1;
+  }
+  .tools__label {
+    text-align: center;
+  }
+  .tools__view {
+    margin-top: 20px;
+    overflow: hidden;
+    /* the strip fades out at both ends */
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+  .tools__track {
+    /* --n comes from the markup: one copy of the list is --set wide */
+    --set: calc(var(--n) * (var(--tile) + var(--gap)));
+    --from: calc(-1 * var(--set) - var(--tile) / 2);
+    display: flex;
+    gap: var(--gap);
+    width: max-content;
+    /* the left edge of the track sits at the middle of the row; the transform
+       then brings the first tool of the middle copy onto that line */
+    margin: 0 0 0 50%;
+    padding: 2px 0 0;
+    list-style: none;
+    transform: translateX(var(--from));
+    animation: tools-slide 70s linear infinite;
+  }
+  .tools__view:hover .tools__track {
+    animation-play-state: paused;
+  }
+  .tools li {
+    position: relative;
+    flex: none;
+    width: var(--tile);
+    padding-bottom: 26px;
+  }
+  .tools__tile {
+    display: grid;
+    place-items: center;
+    width: var(--tile);
+    height: var(--tile);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--card);
+  }
+  .tools__sprite {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+  .tools__tile svg {
+    width: calc(var(--tile) * var(--fw));
+    height: calc(var(--tile) * var(--fh));
+  }
+  /* the name shows under a tile while the pointer is on it */
+  .tools__name {
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    translate: -50% 0;
+    color: var(--muted);
+    font: 500 12px/15px var(--font-body);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.15s linear;
+  }
+  @media (hover: hover) {
+    .tools li:hover .tools__name {
+      opacity: 1;
+    }
+  }
+  @keyframes tools-slide {
+    to {
+      transform: translateX(calc(var(--from) - var(--set)));
+    }
+  }
+  @media (max-width: 599px) {
+    .tools {
+      --tile: 64px;
+      --gap: 28px;
+      margin-top: 32px;
+    }
+    .tools__tile {
+      border-radius: 18px;
+    }
+    .tools li {
+      padding-bottom: 8px;
+    }
+    .tools__name {
+      display: none;
+    }
+  }
+  /* without motion the logos wrap into centred rows, named, and the copies are dropped */
+  @media (prefers-reduced-motion: reduce) {
+    .tools__view {
+      mask-image: none;
+    }
+    .tools__track {
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px 28px;
+      width: auto;
+      margin-left: 0;
+      transform: none;
+    }
+    .tools .is-copy {
+      display: none;
+    }
+    .tools__name {
+      opacity: 1;
+    }
+  }
+</style>

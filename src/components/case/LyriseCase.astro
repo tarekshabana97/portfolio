@@ -1,0 +1,1852 @@
+---
+// Body of the LyRise case study. Layout and copy follow the Figma frames
+// "Case study · LyRise / Desktop 1440" (378:10964) and "/ Phone 390" (378:11915).
+// The alpha panel is a canvas (positions are the numbers from those frames).
+// Panels that hold browsers are "boards": normal flow, measured in Figma pixels
+// (--u), so the flow can turn into a side-scrolling strip on phones.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Status from '../Status.astro';
+import StickyNote from './StickyNote.astro';
+import portrait from '../../assets/portrait-bw.png';
+// blurred before they entered the repo (faces, names, s3 paths, test links), on
+// transparent backgrounds so they float on the page as on the slides
+import usabilityPic from '../../assets/research/lyrise-usability-test.png';
+import interviewPic from '../../assets/research/lyrise-user-interview.png';
+import { cta, type CaseStudy } from '../../data/site';
+import { lyrise as c } from '../../data/lyrise';
+
+interface Props {
+  study: CaseStudy;
+  next: CaseStudy;
+}
+const { study, next } = Astro.props;
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/screens/lyrise-*.png', { eager: true });
+const shot = (key: string) => {
+  const file = files[`../../assets/screens/lyrise-${key}.png`];
+  if (!file) throw new Error(`Missing screen: lyrise-${key}.png`);
+  return file.default;
+};
+// browsers show at up to 472px wide (720 for the alpha): offer 1x and 2x
+const W = [480, 960, 1440];
+const SIZES = '(max-width: 599px) 300px, 472px';
+const n = (i: number) => String(i).padStart(2, '0');
+// the section list carries the same numbers as the sections; the overview
+// (and the test block) have none, so their slot is left empty
+let railK = 0;
+const railNum = c.rail.map((item) => (item.id === 'overview' || item.id === 'try' ? '' : n(++railK)));
+
+// Tarek's outline (2026-11-18): Overview, Context, Problem discovery, The
+// problems, The solutions, The results. Copy: v2/lyrise-case/copy-from-slides.md.
+const { brief, context: s, discovery: r, problems: p, solutions: f, results: res } = c;
+const flow = f.flow;
+const cmp = s.compare;
+// The before and after compare that stood in section 01, and the two cards that
+// captioned it, are kept in 01 but not rendered (Tarek, 2026-11-17 and 11-18).
+const SHOW_COMPARE = false;
+---
+
+<div class="cs">
+  <nav class="rail" aria-label="On this page">
+    <p class="rail__title">On this page</p>
+    <ol>
+      {
+        c.rail.map((item, i) => (
+          <li>
+            <a href={`#${item.id}`} data-spy-link={item.id} class:list={{ 'is-active': i === 0 }}>
+              <span aria-hidden="true">{railNum[i]}</span>
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+
+  <div class="cs__main">
+    <header class="head" id="overview" data-spy>
+      <div class="head__text">
+        <Status status={study.status} class="vt vt-text" style={`--vt:status-${study.slug}`} />
+        <p class="eyebrow vt vt-text vt-eyebrow" style={`--vt:eyebrow-${study.slug}`}>{c.eyebrow}</p>
+        <h1 class="head__title vt vt-text" style={`--vt:title-${study.slug}`}>{study.title[0]}{' '}<br />{study.title[1]}</h1>
+        <p class="head__sum">{c.summary}</p>
+      </div>
+      <dl class="details">
+        {
+          c.details.map(([k, v]) => (
+            <div>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </header>
+
+    <!-- objective and my role, side by side (slide 2); my role keeps the portrait -->
+    <div class="brief" data-reveal>
+      <div class="brief__item rv-card">
+        <p class="eyebrow">{brief.objective.eyebrow}</p>
+        <p class="brief__body">{brief.objective.body}</p>
+      </div>
+      <aside class="brief__item role rv-card" style="--d:60ms">
+        <Image class="role__face" src={portrait} alt="" widths={[56, 112, 168]} sizes="56px" loading="eager" />
+        <div class="role__text">
+          <p class="eyebrow">{brief.role.eyebrow}</p>
+          <p class="brief__body">{brief.role.body}</p>
+        </div>
+      </aside>
+    </div>
+
+    <ul class="stats" data-reveal>
+      {
+        c.stats.map((st, i) => (
+          <li class="rv-card" style={`--d:${i * 70}ms`}>
+            <b>{st.value}</b>
+            <span>{st.label}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <!-- 01 context -->
+    <section class="sec" id="context" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(1)} · {s.label}</p>
+        <h2>{s.title}</h2>
+        {s.body.map((t) => <p>{t}</p>)}
+      </div>
+      <!-- the alpha on its own, the one place it is shown -->
+      <div class="fig panel panel--cream stage rv-card">
+        <div class="board board--alpha">
+          <span class="plabel pt-11 rv-pop" style="--d:300ms">
+            <span aria-hidden="true">❖</span>{s.alpha.label}
+          </span>
+          <figure class="item solo">
+            <div class="bz">
+              <span class="bz__bar" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
+              <Image
+                src={shot(s.alpha.screen)}
+                alt={s.alpha.alt}
+                widths={[720, 1440, 1678]}
+                sizes="(max-width: 599px) 322px, 720px"
+                loading="eager"
+              />
+            </div>
+          </figure>
+        </div>
+      </div>
+      <!-- the MVP feature list (slide 6) -->
+      <div class="card card--sm feats rv-card" style="--d:120ms">
+        <h3>{s.features.title}</h3>
+        {
+          s.features.groups.map((g) => (
+            <div class="feats__group">
+              <p class="eyebrow">{g.label}</p>
+              <ul>
+                {g.items.map((it) => (
+                  <li>{it}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+      <!-- Kept, not rendered (SHOW_COMPARE): one browser, the alpha left of the divider,
+           the redesign right of it, and the two cards that captioned it. Dragging is
+           handled in motion.ts (.compare); the range is for the keyboard. -->
+      {SHOW_COMPARE && (
+      <div class="fig panel panel--cream stage rv-card">
+        <div class="canvas compare" style="--cw:1056;--ch:601;--mcw:350;--mch:300">
+          <!-- on phones the two chips above the browser say it instead -->
+          <span class="at plabel compare__label pt-11 rv-pop" style="--x:32;--y:24;--d:380ms">
+            <span aria-hidden="true">❖</span>{cmp.label}
+          </span>
+          <span class="at chip side--before pt-12 rv-pop" style="--x:88;--y:104;--mx:14;--my:14;--d:420ms">{cmp.before.chip}</span>
+          <p class="at cap cap--left side--before rv-fade" style="--x:24;--y:142;--w:128;--d:520ms">{cmp.before.caption}</p>
+          <span class="at chip chip--after side--after pt-12 rv-pop" style="--x:904;--y:104;--mx:286;--my:14;--d:500ms"
+            >{cmp.after.chip}</span
+          >
+          <p class="at cap side--after rv-fade" style="--x:904;--y:142;--w:128;--d:600ms">{cmp.after.caption}</p>
+
+          <div class="at bz rv-fade" style="--x:168;--y:74;--w:720;--mx:14;--my:48;--mw:322;--d:120ms">
+            <span class="bz__bar" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
+            <div class="compare__screen">
+              <Image
+                src={shot(cmp.before.screen)}
+                alt={cmp.before.alt}
+                widths={[720, 1440, 2160]}
+                sizes="(max-width: 599px) 330px, 720px"
+                loading="eager"
+              />
+              <Image
+                class="compare__after"
+                src={shot(cmp.after.screen)}
+                alt={cmp.after.alt}
+                widths={[720, 1440, 2160]}
+                sizes="(max-width: 599px) 330px, 720px"
+                loading="eager"
+              />
+            </div>
+          </div>
+          <span class="compare__hit" aria-hidden="true"></span>
+          <input class="compare__range" type="range" min="0" max="1000" value="500" aria-label={cmp.range} />
+          <span class="compare__divider rv-fade" style="--d:380ms" aria-hidden="true"></span>
+          <span class="compare__handle rv-pop" style="--d:460ms" aria-hidden="true">
+            <svg viewBox="0 0 24 14"><path d="M7 0 0 7l7 7M17 0l7 7-7 7"></path></svg>
+          </span>
+          <span class="compare__cursor" aria-hidden="true">
+            <svg viewBox="-1 -1 15 22"><path d="M0 0v16.5l4.4-3.9 3.2 7 2.8-1.2-3.1-6.8H13z"></path></svg>
+            <b>{cmp.cursor}</b>
+          </span>
+          <span class="compare__hint sticker rv-pop" style="--d:980ms" aria-hidden="true">{cmp.hint}</span>
+        </div>
+      </div>
+      )}
+      {SHOW_COMPARE && (
+      <div class="pair">
+        {
+          s.cards.map((k, i) => (
+            <div class="card card--big rv-card" style={`--d:${120 + i * 90}ms`}>
+              <p class="eyebrow">{k.eyebrow}</p>
+              <h3>{k.title}</h3>
+              <p>{k.body}</p>
+            </div>
+          ))
+        }
+      </div>
+      )}
+    </section>
+
+    <!-- 02 problem discovery, as on Tarek's slides: three rows on the page itself,
+         each headed by its count, the visual floating beside it with no board or
+         frame. The call pictures are blurred in the files; eager, sized from them. -->
+    <section class="sec" id="discovery" data-spy>
+      <div data-reveal class="sec__copy rv-card">
+        <p class="eyebrow">{n(2)} · {r.label}</p>
+        <h2>{r.title}</h2>
+        {r.body.map((t) => <p>{t}</p>)}
+      </div>
+      <div class="disc">
+        {
+          r.rows.map((row) => (
+            <div data-reveal class={`drow drow--${row.key}`}>
+              <div class="drow__text rv-card">
+                <h3>{row.title}</h3>
+                <p>{row.body}</p>
+                {row.list.length > 0 && (
+                  <ul>
+                    {row.list.map((li) => (
+                      <li>{li}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div class="drow__fig rv-card" style="--d:120ms">
+                {row.key === 'usability' && (
+                  <Image
+                    class="drow__pic"
+                    src={usabilityPic}
+                    alt={r.usabilityAlt}
+                    widths={[360, 680, 1360, 2072]}
+                    sizes="(max-width: 599px) calc(100vw - 40px), 680px"
+                    loading="eager"
+                    decoding="sync"
+                  />
+                )}
+                {row.key === 'surveys' && (
+                  <div class="survey">
+                    <div class="survey__card survey__head">
+                      <p class="survey__title">{r.survey.title}</p>
+                      <p class="survey__note">{r.survey.note}</p>
+                    </div>
+                    {[r.survey.questions.slice(0, 3), r.survey.questions.slice(3)].map((col) => (
+                      <div class="survey__col">
+                    {col.map((q) => (
+                      <div class="survey__card">
+                        <p class="survey__q">{q.q}</p>
+                        {q.scale && (
+                          <div class="survey__scale">
+                            {q.scale.map((s) => (
+                              <span class="opt">
+                                <i aria-hidden="true" />
+                                {s}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {q.options && (
+                          <div class="survey__opts">
+                            {q.options.map((o) => (
+                              <span class="opt">
+                                <i aria-hidden="true" />
+                                {o}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {q.short && <span class="survey__short">{q.short}</span>}
+                      </div>
+                    ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {row.key === 'interviews' && (
+                  <div class="iv">
+                    <Image
+                      class="drow__pic iv__call"
+                      src={interviewPic}
+                      alt={r.interviewAlt}
+                      widths={[360, 680, 1360, 1918]}
+                      sizes="(max-width: 599px) calc(100vw - 40px), 680px"
+                      loading="eager"
+                      decoding="sync"
+                    />
+                    <div class="iv__notes">
+                      <p class="iv__label">{r.interviews.questionsLabel}</p>
+                      <p class="iv__label">{r.interviews.answersLabel}</p>
+                      {r.interviews.pairs.map((pr) => (
+                        <>
+                          <StickyNote class="iv__q" tone="blue" pin={false} text={pr.q} />
+                          <StickyNote class="iv__a" tone="pale" pin={false} text={pr.a} />
+                        </>
+                      ))}
+                      <p class="iv__by">{r.interviews.by}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))
+        }
+      </div>
+      <div data-reveal class="sec__copy">
+        <p class="rv-card">{r.closing}</p>
+      </div>
+    </section>
+
+    <!-- 03 the problems -->
+    <section class="sec" id="problems" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(3)} · {p.label}</p>
+        <h2>{p.title}</h2>
+        {p.body.map((t) => <p>{t}</p>)}
+      </div>
+      <div class="trio">
+        {
+          p.cards.map((k, i) => (
+            <div class="card card--sm rv-card" style={`--d:${i * 80}ms`}>
+              <p class="eyebrow">{n(i + 1)}</p>
+              <h3>{k.title}</h3>
+              <p>{k.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- 04 the solutions: the three features under the lead (paired with the
+         problems by number), then the two screens, then the flow -->
+    <section class="sec" id="solutions" data-spy>
+      <div data-reveal class="sec__block">
+        <div class="sec__copy rv-card">
+          <p class="eyebrow">{n(4)} · {f.label}</p>
+          <h2>{f.title}</h2>
+          {f.body.map((t) => <p>{t}</p>)}
+        </div>
+        <div class="trio">
+          {
+            f.cards.map((k, i) => (
+              <div class="card card--sm rv-card" style={`--d:${i * 80}ms`}>
+                <p class="eyebrow">{n(i + 1)}</p>
+                <h3>{k.title}</h3>
+                <p>{k.body}</p>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+      <div data-reveal class="sec__fig">
+        <div class="fig panel panel--green stage rv-card">
+          <div class="board board--fixes">
+            <span class="plabel pt-11 rv-pop" style="--d:300ms">
+              <span aria-hidden="true">❖</span>{f.panelLabel}
+            </span>
+            <div class="grid">
+              {
+                f.screens.map((sc, i) => (
+                  <figure class="item rv-fade" style={`--d:${200 + i * 90}ms`}>
+                    <figcaption class="item__label">
+                      {sc.short ? (
+                        <>
+                          <span class="only-wide">{sc.label}</span>
+                          <span class="only-narrow">{sc.short}</span>
+                        </>
+                      ) : (
+                        sc.label
+                      )}
+                    </figcaption>
+                    <div class="bz">
+                      <span class="bz__bar" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
+                      <Image src={shot(sc.screen)} alt={sc.alt} widths={W} sizes={SIZES} loading="eager" />
+                    </div>
+                  </figure>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- the flow that was "Across the flow", with its one-line lead -->
+      <div data-reveal class="sec__block sec__block--flow">
+        <div class="sec__copy rv-card">
+          <p>{flow.body}</p>
+        </div>
+        <div class="fig panel panel--cream stage rv-card">
+          <div class="board board--flow" data-strip-box>
+            <span class="plabel pt-11 rv-pop" style="--d:300ms">
+              <span aria-hidden="true">❖</span>
+              <span class="only-wide">{flow.panelLabel}</span>
+              <span class="only-narrow">{flow.panelShort}</span>
+            </span>
+            <div class="grid" data-strip role="group" aria-label={flow.panelLabel}>
+              {
+                flow.screens.map((sc, i) => (
+                  <figure class="item rv-fade" style={`--d:${200 + i * 80}ms`}>
+                    <figcaption class="item__label">{sc.label}</figcaption>
+                    <div class="bz">
+                      <span class="bz__bar" aria-hidden="true"><i></i><i></i><i></i><b></b></span>
+                      <Image src={shot(sc.screen)} alt={sc.alt} widths={W} sizes={SIZES} loading="eager" />
+                    </div>
+                  </figure>
+                ))
+              }
+            </div>
+            <span class="swipe" aria-hidden="true">{flow.swipe}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 the results: the chart, then the 37% and what I would do differently -->
+    <section class="sec" id="results" data-spy>
+      <div data-reveal class="sec__block">
+        <div class="sec__copy rv-card">
+          <p class="eyebrow">{n(5)} · {res.label}</p>
+          <h2>{res.title}</h2>
+          {res.body.map((t) => <p>{t}</p>)}
+        </div>
+        <div class="fig panel panel--green rv-card">
+          <div class="chartbox">
+            <span class="plabel pt-11 rv-pop" style="--u:1px;--d:300ms">
+              <span aria-hidden="true">❖</span>
+              <span class="only-wide">{res.panelLabel}</span>
+              <span class="only-narrow">{res.panelShort}</span>
+            </span>
+            <figure class="chart">
+              <figcaption class="chart__top">
+                <span class="legend">
+                  <span><i class="key key--before"></i>{res.legend.before}</span>
+                  <span><i class="key key--after"></i>{res.legend.after}</span>
+                </span>
+                <span class="chart__note">{res.note}</span>
+              </figcaption>
+              {
+                res.rows.map((row, i) => (
+                  <div
+                    class="crow"
+                    role="img"
+                    aria-label={`${row.title}: ${row.value} in ${res.legend.after} than on the chat-only alpha`}
+                  >
+                    <b class="crow__title">{row.title}</b>
+                    <span class="crow__hint">{row.hint}</span>
+                    <span class="crow__bars" aria-hidden="true">
+                      <i class="bar key--before" style={`--v:${row.before};--d:${500 + i * 200}ms`} />
+                      <i class="bar key--after" style={`--v:${row.after};--d:${600 + i * 200}ms`} />
+                    </span>
+                    <b class="crow__value">{row.value}</b>
+                  </div>
+                ))
+              }
+            </figure>
+          </div>
+        </div>
+      </div>
+      <div data-reveal class="pair">
+        {
+          res.cards.map((k, i) => (
+            <div class="card card--big rv-card" style={`--d:${i * 90}ms`}>
+              <h3>{k.title}</h3>
+              <p>{k.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="next frame" data-reveal>
+      <span class="frame-label">{c.next.frameLabel}</span>
+      <div class="next__frame rv-card">
+        <a class="next__card" href={`/work/${next.slug}/`}>
+          <span class="next__copy">
+            <span class="eyebrow">{next.eyebrow}</span>
+            <span class="next__title">{next.title.join(' ')}</span>
+          </span>
+          <span class="btn">
+            <svg viewBox="0 0 11 13" aria-hidden="true"
+              ><path d="M1.5 1.6v9.8l8-4.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+              ></path></svg
+            >
+            {cta}
+          </span>
+        </a>
+        <span class="selbox" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<style>
+  /* Layout, header, cards, stats, sections and the next tile repeat the class
+     names and values of InsightsCase.astro, so the pages read as one system. */
+
+  /* ---------- layout ---------- */
+  .cs {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+    margin-top: 56px;
+  }
+  .cs__main {
+    display: flex;
+    flex-direction: column;
+    gap: 112px;
+    min-width: 0;
+    container: cs / inline-size;
+  }
+
+  .rail {
+    position: sticky;
+    /* under the pinned "Back to work" button (20px + 36px + 16px) */
+    top: 72px;
+    padding: 18px 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .rail__title {
+    padding: 0 8px 8px;
+    color: var(--faint);
+    font: 400 11px/14px var(--font-mono);
+    letter-spacing: 0;
+  }
+  .rail ol {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rail a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    color: var(--ink-2);
+    font: 500 13px/16px var(--font-body);
+    text-decoration: none;
+    transition:
+      background-color 0.15s linear,
+      color 0.15s linear;
+  }
+  .rail a span {
+    flex: none;
+    width: 2ch;
+    color: var(--faint);
+    font: 400 12px/1 var(--font-mono);
+    transition: color 0.15s linear;
+  }
+  .rail a:hover {
+    background: #f1ecdd;
+  }
+  .rail a.is-active {
+    background: #e5f4ff;
+    color: var(--ink);
+  }
+  .rail a.is-active span {
+    color: var(--blue);
+  }
+
+  /* ---------- header ---------- */
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 56px;
+    align-items: start;
+  }
+  .head__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .head__text .eyebrow {
+    margin-top: 20px;
+  }
+  .head__title {
+    margin-top: 12px;
+    font: 600 48px/54px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .head__sum {
+    max-width: 600px;
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .details {
+    margin: 0;
+    padding: 10px 24px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .details div {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px 0;
+  }
+  .details div + div {
+    border-top: 1px solid var(--line);
+  }
+  .details dt {
+    color: var(--faint);
+    font: 400 11px/20px var(--font-mono);
+    letter-spacing: 0;
+  }
+  .details dd {
+    margin: 0;
+    font: 500 14px/20px var(--font-body);
+  }
+
+  /* ---------- shared pieces ---------- */
+  .card {
+    padding: 32px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--card);
+  }
+  .card h3 {
+    font: 600 24px/30px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .card > p:not(.eyebrow) {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 23px;
+  }
+  .card--sm {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 28px 28px 30px;
+    border-radius: 20px;
+  }
+  .card--sm h3 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .card--big {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 36px 40px;
+  }
+  .card--big h3 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .card--big > p:not(.eyebrow) {
+    font-size: 16px;
+    line-height: 25px;
+  }
+  .fig {
+    border-radius: 28px;
+  }
+  .cs :global(.only-narrow) {
+    display: none;
+  }
+
+  /* ---------- stats and research tiles ---------- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stats li {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 26px 28px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .stats b {
+    font: 600 44px/48px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .stats span {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  /* ---------- sections ---------- */
+  .sec,
+  .sec__block {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+  .sec__copy {
+    display: grid;
+    gap: 14px;
+    max-width: 760px;
+  }
+  .sec__copy h2 {
+    font: 600 32px/38px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .sec__copy p:not(.eyebrow) {
+    max-width: 680px;
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 27px;
+  }
+  /* the cards keep their own heights, as in the file */
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+  .trio {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  /* the cards and the panel of 04 and 05 sit 24px apart, as in the file */
+  #solutions,
+  #results {
+    gap: 24px;
+  }
+  /* the flow after the three features: 40px, the step between blocks on Insights */
+  #solutions > .sec__block--flow {
+    margin-top: 16px;
+  }
+
+  /* ---------- browsers ----------
+     The browser frame of the landing page, sized to the screens: a bar 27
+     Figma pixels tall over the screenshot at its own proportions. */
+  .bz {
+    overflow: hidden;
+    border: 1.5px solid var(--ink);
+    border-radius: max(6px, calc(10 * var(--u)));
+    background: #f6f4ee;
+    box-shadow: calc(var(--bzs, 8) * var(--u)) calc(var(--bzs, 8) * var(--u)) 0 var(--shadow);
+  }
+  .bz__bar {
+    display: block;
+    position: relative;
+    height: calc(27 * var(--u));
+    border-bottom: max(1px, calc(2 * var(--u))) solid var(--ink);
+  }
+  .bz__bar i {
+    position: absolute;
+    top: calc(10.5 * var(--u));
+    width: calc(7 * var(--u));
+    aspect-ratio: 1;
+    border: max(0.8px, calc(1.2 * var(--u))) solid var(--ink);
+    border-radius: 50%;
+  }
+  .bz__bar i:nth-child(1) {
+    left: calc(11.5 * var(--u));
+  }
+  .bz__bar i:nth-child(2) {
+    left: calc(23.5 * var(--u));
+  }
+  .bz__bar i:nth-child(3) {
+    left: calc(35.5 * var(--u));
+  }
+  .bz__bar b {
+    position: absolute;
+    left: 50%;
+    top: calc(6 * var(--u));
+    width: min(50%, calc(240 * var(--u)));
+    height: calc(14 * var(--u));
+    translate: -50% 0;
+    border-radius: 999px;
+    background: #e8e2d2;
+  }
+  .bz :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #fff;
+  }
+
+  /* ---------- overview: objective and my role ----------
+     Two notes under the header, each under a hairline, so they belong to the
+     overview and not to the cards about the screens. My role keeps the portrait. */
+  .brief {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 56px;
+    margin-block: -64px;
+  }
+  .brief__item {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+  .brief__body {
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 27px;
+  }
+  .role {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .role :global(.role__face) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 0 0 3px var(--card), 0 0 0 4px var(--line);
+  }
+  .role__text {
+    display: grid;
+    gap: 8px;
+  }
+
+  /* ---------- 01: the MVP feature list ---------- */
+  .feats {
+    grid-template-columns: 220px repeat(2, minmax(0, 1fr));
+    gap: 12px 32px;
+  }
+  .feats__group {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+  }
+  .feats ul {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .feats li {
+    position: relative;
+    padding-left: 16px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 23px;
+  }
+  .feats li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 9px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--faint);
+  }
+
+  /* ---------- 01: before and after ----------
+     The same control as the Insights cover (InsightsPanel.astro), on a browser
+     instead of a phone; the drag itself is shared (motion.ts). In canvas units:
+     the browser's top is --by, the screen sits at --fx/--fy, --fw wide and --fh
+     tall, and the handle can park --park beyond either side of the screen. */
+  @property --split {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0.5;
+  }
+  .compare {
+    --by: 74;
+    --fx: 169.5;
+    --fy: 101.5;
+    --fw: 717;
+    --fh: 453;
+    --park: 42;
+    --split: 0.5;
+    --out: max(calc(0 - var(--split)), calc(var(--split) - 1), 0);
+    --sx: calc((var(--fx) + var(--fw) * var(--split)) * var(--u));
+    /* the handle's centre: the middle of the screen, as on the Insights phone */
+    --hy: calc((var(--fy) + var(--fh) / 2) * var(--u));
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  @media (max-width: 599px) {
+    .compare {
+      --by: 48;
+      --fx: 15.5;
+      --fy: 75.5;
+      --fw: 319;
+      --fh: 202;
+      --park: 0;
+    }
+    .compare__label {
+      display: none;
+    }
+  }
+  .compare :global(img) {
+    -webkit-user-drag: none;
+  }
+  .compare__screen {
+    position: relative;
+  }
+  .compare__screen :global(.compare__after) {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 0;
+    clip-path: inset(0 0 0 calc(clamp(0, var(--split), 1) * 100%));
+  }
+  .compare__range {
+    position: absolute;
+    left: calc((var(--fx) - var(--park)) * var(--u));
+    top: calc(var(--by) * var(--u));
+    width: calc((var(--fw) + var(--park) * 2) * var(--u));
+    height: calc((var(--fh) + var(--fy) - var(--by)) * var(--u));
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .compare__range::-webkit-slider-thumb {
+    width: 2px;
+    height: 100vh;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .compare__range::-moz-range-thumb {
+    width: 2px;
+    height: 100vh;
+    border: 0;
+  }
+  /* the browser, the parking space on both sides, and half a handle beyond that */
+  .compare__hit {
+    position: absolute;
+    left: calc((var(--fx) - var(--park) - 32) * var(--u));
+    top: calc(var(--by) * var(--u));
+    z-index: 5;
+    width: calc((var(--fw) + var(--park) * 2 + 64) * var(--u));
+    height: calc((var(--fh) + var(--fy) - var(--by)) * var(--u));
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .compare__divider {
+    position: absolute;
+    left: calc(var(--sx) - 1.5 * var(--u));
+    top: calc((var(--by) - 16) * var(--u));
+    width: calc(3 * var(--u));
+    height: calc((var(--fh) + var(--fy) - var(--by) + 34) * var(--u));
+    border-radius: 2px;
+    background: var(--ink);
+    pointer-events: none;
+    /* once it has nothing left to divide, the line draws back into the handle:
+       gone 36 units past the screen's edge, as on the Insights phone */
+    scale: 1 clamp(0, calc(1 - var(--out) * var(--fw) / 36), 1);
+  }
+  .compare.is-snapping {
+    transition: --split 0.28s var(--ease-out);
+  }
+  .compare__handle {
+    position: absolute;
+    left: calc(var(--sx) - 26 * var(--u));
+    top: calc(var(--hy) - 26 * var(--u));
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: calc(52 * var(--u));
+    height: calc(52 * var(--u));
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    background: var(--card);
+    box-shadow: 3px 3px 0 var(--ink);
+    pointer-events: none;
+  }
+  .compare__handle svg {
+    width: 46%;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+  .compare:has(.compare__range:focus-visible) .compare__handle {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+  }
+  .compare__cursor {
+    position: absolute;
+    left: calc(var(--sx) + 12 * var(--u));
+    top: calc(var(--hy) + 10 * var(--u));
+    z-index: 6;
+    pointer-events: none;
+    transition: opacity 0.2s linear;
+  }
+  :global(html.js [data-reveal]:not(.is-in)) .compare__cursor {
+    opacity: 0;
+  }
+  /* with a mouse the page-wide "you" cursor is the visitor's own pointer */
+  @media (hover: hover) and (pointer: fine) {
+    .compare__cursor {
+      display: none;
+    }
+  }
+  .compare__cursor svg {
+    width: calc(15 * var(--u));
+    fill: var(--green);
+    stroke: #fff;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+  .compare__cursor b {
+    position: absolute;
+    left: calc(14 * var(--u));
+    top: calc(18 * var(--u));
+    padding: calc(2 * var(--u)) calc(8 * var(--u));
+    border-radius: 999px;
+    background: var(--green);
+    color: #fff;
+    font: 500 max(10px, calc(12 * var(--u))) / 1.25 var(--font-body);
+  }
+  .compare__hint {
+    position: absolute;
+    left: calc(var(--sx) + 78 * var(--u));
+    top: calc(var(--hy) + 32 * var(--u));
+    height: calc(36 * var(--u));
+    padding: 0 calc(16 * var(--u));
+    font-size: max(11px, calc(15 * var(--u)));
+    rotate: 4deg;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  @media (max-width: 599px) {
+    .compare__hint {
+      left: calc(var(--sx) + 15 * var(--u));
+      top: calc(var(--hy) + 52 * var(--u));
+    }
+  }
+  /* Parked all the way to one side, the side on show keeps its chip and caption
+     and the other side's fade, as the other design's bars do on Checkout. */
+  .compare.is-touched .side--before,
+  .compare.is-touched .side--after {
+    transition: opacity 0.25s linear;
+  }
+  .compare.shows-after .side--before,
+  .compare.shows-before .side--after {
+    opacity: 0.35;
+  }
+  .compare.is-touched .compare__hint {
+    opacity: 0;
+    transition: opacity 0.2s linear;
+  }
+  @media (hover: none), (pointer: coarse) {
+    .compare.is-touched .compare__cursor {
+      opacity: 0;
+    }
+  }
+  /* On first sight the divider sweeps once, then it belongs to the visitor. */
+  :global(.is-in) .compare:not(.is-touched) {
+    animation: sweep 2.4s cubic-bezier(0.65, 0, 0.35, 1) 1s 1 both;
+  }
+  @keyframes sweep {
+    0% {
+      --split: 0.5;
+    }
+    35% {
+      --split: 0.24;
+    }
+    75% {
+      --split: 0.7;
+    }
+    100% {
+      --split: 0.5;
+    }
+  }
+  .chip {
+    width: auto;
+    padding: calc(5 * var(--u)) calc(11 * var(--u));
+    border-radius: calc(6 * var(--u));
+    background: #fff;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .chip--after {
+    background: var(--green);
+    color: #fff;
+  }
+  .cap {
+    color: var(--ink-2);
+    font: 400 max(11px, calc(14 * var(--u))) / 1.43 var(--font-body);
+  }
+  .cap--left {
+    text-align: right;
+  }
+  @media (max-width: 599px) {
+    .cap {
+      display: none;
+    }
+  }
+
+  /* ---------- boards: panels of browsers ----------
+     Measured in Figma pixels: --u is one pixel of the 1056 wide panel. */
+  .board {
+    --cw: 1056;
+    --u: calc(100cqw / var(--cw));
+    position: relative;
+    padding: calc(78 * var(--u)) calc(40 * var(--u)) calc(48 * var(--u));
+    background-image: radial-gradient(
+      circle,
+      var(--panel-dot) calc(1.25 * var(--u)),
+      transparent calc(1.8 * var(--u))
+    );
+    background-size: calc(42 * var(--u)) calc(42 * var(--u));
+    background-position: calc(3 * var(--u)) calc(6 * var(--u));
+  }
+  .board > .plabel {
+    position: absolute;
+    left: calc(32 * var(--u));
+    top: calc(24 * var(--u));
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(42 * var(--u)) calc(32 * var(--u));
+  }
+  .item {
+    min-width: 0;
+    margin: 0;
+  }
+  .item__label {
+    margin: 0 0 calc(9 * var(--u)) calc(2 * var(--u));
+    color: var(--faint);
+    font: 500 max(10px, calc(11 * var(--u))) / 1.2 var(--font-body);
+    white-space: nowrap;
+  }
+  .panel--green .item__label {
+    color: rgb(255 253 248 / 0.82);
+  }
+  /* section 01: the alpha on its own, as wide as the old compare's browser */
+  .solo {
+    width: calc(720 * var(--u));
+    margin-inline: auto;
+  }
+
+  /* ---------- 02: problem discovery, as on the slides ----------
+     No board (Tarek: "I don't like this section being in a container"): three
+     rows on the page itself, the count as each row's heading, the visual
+     floating beside it. Every floating piece has one shadow, the slides' own
+     (-6.5/6.5, blur 14, #00229E at 15%) at the scale the call pictures show at. */
+  .disc {
+    --float: -4px 4px 10px rgb(0 34 158 / 0.15);
+    display: grid;
+    gap: 72px;
+  }
+  .drow {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+  .drow__text {
+    display: grid;
+    gap: 10px;
+  }
+  .drow__text h3 {
+    font: 600 24px/30px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .drow__text p,
+  .drow__text li {
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 25px;
+  }
+  .drow__text ul {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-left: 20px;
+  }
+  .drow__text li::marker {
+    color: var(--faint);
+  }
+  .drow__fig {
+    min-width: 0;
+  }
+  .drow__fig :global(.drow__pic) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* the post-test survey: the form's header, then its six questions in two
+     columns (the "if yes" questions, then the rest), each a small floating card */
+  .survey {
+    display: grid;
+    /* the left column holds the 1 to 5 scale, so it gets the room */
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 12px;
+    padding: 4px 8px 10px 6px;
+  }
+  .survey__head {
+    grid-column: 1 / -1;
+    border-top: 5px solid var(--blue);
+  }
+  .survey__col {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+  }
+  .survey__card {
+    padding: 13px 16px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: var(--float);
+  }
+  .survey__title {
+    font: 600 18px/24px var(--font-display);
+  }
+  .survey__note {
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 17px;
+  }
+  .survey__q {
+    color: var(--ink);
+    font: 500 13px/18px var(--font-body);
+  }
+  .survey__opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 10px;
+  }
+  .opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ink-2);
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .opt i {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    border: 1.2px solid var(--faint);
+    border-radius: 50%;
+  }
+  /* the 1 to 5 scale on one row, each label under its circle */
+  .survey__scale {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    margin-top: 10px;
+  }
+  .survey__scale .opt {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11px;
+    line-height: 14px;
+    text-align: center;
+  }
+  .survey__short {
+    display: block;
+    width: 70%;
+    margin-top: 10px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+    color: var(--faint);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  /* the interview: the call's pill and tiles, then the questions bank and the
+     answers as sticky notes (the site's component, no pins, its two pale tones) */
+  .iv__notes {
+    display: grid;
+    grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr);
+    gap: 14px 18px;
+    align-items: start;
+    margin-top: 6px;
+    padding: 0 8px 10px 6px;
+  }
+  .iv__label {
+    color: var(--muted);
+    font: 500 12px/16px var(--font-body);
+  }
+  .iv__notes :global(.note) {
+    position: relative;
+    margin: 0;
+    padding: 14px 15px 15px;
+    box-shadow: var(--float);
+  }
+  .iv__notes :global(.iv__q) {
+    grid-column: 1;
+  }
+  .iv__notes :global(.iv__a) {
+    grid-column: 2;
+  }
+  .iv__by {
+    grid-column: 2;
+    /* --muted, not --faint: 5.1:1 on the page (--faint is 3.3:1) */
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  /* the pill that tells a phone visitor the row scrolls; only shown on strips */
+  .swipe {
+    display: none;
+    position: absolute;
+    right: 14px;
+    bottom: 18px;
+    align-items: center;
+    height: 36px;
+    padding: 0 15px;
+    border: 1.2px solid var(--ink);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 3px 3px 0 var(--ink);
+    color: var(--ink);
+    font: 500 15px/1 var(--font-body);
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 0.3s linear;
+  }
+  :global(.is-scrolled) > .swipe,
+  :global(.is-static) > .swipe {
+    opacity: 0;
+  }
+
+  /* ---------- 05: the relative bar chart ---------- */
+  .chartbox {
+    padding: 64px 32px 32px;
+    background-image: radial-gradient(circle, var(--panel-dot) 1.25px, transparent 1.8px);
+    background-size: 42px 42px;
+    background-position: 3px 6px;
+  }
+  .chartbox > .plabel {
+    position: absolute;
+    left: 32px;
+    top: 24px;
+  }
+  .chart {
+    display: grid;
+    gap: 44px;
+    margin: 0;
+    padding: 28px 34px 48px 40px;
+    border: 1.2px solid var(--ink);
+    border-radius: 16px;
+    background: var(--card);
+  }
+  .chart__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-bottom: -9px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    font: 500 14px/17px var(--font-body);
+  }
+  .legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .key {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border: 1.2px solid var(--ink);
+    border-radius: 3px;
+  }
+  .key--before {
+    background: var(--yellow);
+  }
+  .key--after {
+    background: var(--green);
+  }
+  .chart__note,
+  .crow__hint {
+    color: var(--muted);
+    font: 400 13px/16px var(--font-body);
+  }
+  .crow {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr) minmax(126px, auto);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'title bars value'
+      'hint bars value';
+    column-gap: 0;
+  }
+  .crow__title {
+    grid-area: title;
+    font: 600 18px/22px var(--font-display);
+  }
+  .crow__hint {
+    grid-area: hint;
+    margin-top: 4px;
+  }
+  .crow__bars {
+    grid-area: bars;
+    display: grid;
+    gap: 8px;
+    margin-right: 32px;
+  }
+  .crow__value {
+    grid-area: value;
+    align-self: center;
+    font: 600 24px/29px var(--font-display);
+    white-space: nowrap;
+  }
+  .bar {
+    display: block;
+    width: calc(var(--v) * 100%);
+    height: 26px;
+    border: 1.2px solid var(--ink);
+    border-radius: 0 4px 4px 0;
+    transform-origin: 0 50%;
+    transition: transform 0.9s var(--ease-out) var(--d, 0ms);
+  }
+  :global(html.js [data-reveal]:not(.is-in)) .bar {
+    transform: scaleX(0);
+  }
+
+  /* ---------- next case study ---------- */
+  .next__frame {
+    position: relative;
+  }
+  .next__card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 36px 40px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--card);
+    text-decoration: none;
+  }
+  .next__copy {
+    display: grid;
+    gap: 10px;
+  }
+  .next__title {
+    font: 600 32px/38px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .next__card:hover .btn {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  /* ---------- no rail under 1100 ---------- */
+  @media (max-width: 1099px) {
+    .cs {
+      display: block;
+      margin-top: 48px;
+    }
+    .rail {
+      display: none;
+    }
+    .cs__main {
+      gap: 96px;
+    }
+    .brief {
+      margin-block: -48px;
+    }
+    .head__title {
+      font-size: 40px;
+      line-height: 44px;
+    }
+  }
+
+  /* 02: the rows stack while the visual would be under 680 wide */
+  @container cs (max-width: 1055px) {
+    .drow {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+  }
+  @container cs (max-width: 859px) {
+    .head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+    .trio,
+    .feats {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .feats {
+      gap: 16px;
+    }
+    .crow {
+      grid-template-columns: 170px minmax(0, 1fr) auto;
+    }
+  }
+  @container cs (max-width: 639px) {
+    .pair,
+    .brief {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .brief {
+      gap: 28px;
+    }
+
+    /* boards at the sizes of the phone frame */
+    .board {
+      --u: 1px;
+      --bzs: 6;
+    }
+    .board > .plabel {
+      left: 14px;
+      top: 18px;
+    }
+    .board--alpha {
+      padding: 56px 20px 30px 14px;
+    }
+    /* 02: the survey in one column; each question followed by its answer */
+    .survey {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 2px 6px 8px 4px;
+    }
+    /* five labels on one row would touch at phone width: a list, like the others */
+    .survey__scale {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+    .survey__scale .opt {
+      flex-direction: row;
+      gap: 7px;
+      font-size: 12px;
+      line-height: 16px;
+      text-align: left;
+    }
+    .iv__notes {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      padding: 0 6px 8px 4px;
+    }
+    .iv__label {
+      display: none;
+    }
+    .iv__notes :global(.iv__q),
+    .iv__notes :global(.iv__a),
+    .iv__by {
+      grid-column: 1;
+    }
+    .iv__notes :global(.iv__a) {
+      margin-bottom: 10px;
+    }
+    .solo {
+      width: 100%;
+    }
+    .board--fixes {
+      padding: 56px 20px 26px 14px;
+    }
+    .board--fixes .grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 28px;
+    }
+    /* the flow becomes a side-scrolling strip */
+    .board--flow {
+      padding: 56px 0 66px;
+    }
+    .board--flow .grid {
+      display: flex;
+      gap: 16px;
+      padding: 0 14px 8px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: 14px;
+      scrollbar-width: none;
+    }
+    .board--flow .grid::-webkit-scrollbar {
+      display: none;
+    }
+    .board--flow .item {
+      flex: none;
+      width: 300px;
+      scroll-snap-align: start;
+    }
+    .board--flow .grid:focus-visible {
+      outline-offset: -4px;
+    }
+    .swipe {
+      display: inline-flex;
+    }
+
+    /* the chart: each value on the line of its title, bars across the card */
+    .chartbox {
+      padding: 52px 14px 18px;
+    }
+    .chartbox > .plabel {
+      left: 14px;
+      top: 18px;
+    }
+    .chart {
+      gap: 32px;
+      padding: 18px 18px 11px;
+      border-radius: 14px;
+    }
+    .chart__top {
+      display: contents;
+    }
+    .legend {
+      order: -1;
+      gap: 8px 18px;
+      margin-bottom: -11px;
+      font-size: 12px;
+      line-height: 15px;
+    }
+    .key {
+      width: 12px;
+      height: 12px;
+    }
+    .chart__note {
+      order: 9;
+      margin-top: -8px;
+      font-size: 12px;
+      line-height: 15px;
+    }
+    .crow {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto;
+      grid-template-areas:
+        'title value'
+        'hint hint'
+        'bars bars';
+      column-gap: 12px;
+    }
+    .crow__title,
+    .crow__value {
+      font-size: 16px;
+      line-height: 19px;
+    }
+    .crow__value {
+      align-self: start;
+    }
+    .crow__hint {
+      margin-top: 3px;
+      font-size: 12px;
+      line-height: 15px;
+    }
+    .crow__bars {
+      gap: 6px;
+      margin: 7px 0 0;
+    }
+    .bar {
+      height: 20px;
+    }
+  }
+
+  /* ---------- phone ---------- */
+  @media (max-width: 599px) {
+    .cs {
+      margin-top: 32px;
+    }
+    .cs__main {
+      gap: 72px;
+    }
+    .cs :global(.only-wide) {
+      display: none;
+    }
+    .cs :global(.only-narrow) {
+      display: block;
+    }
+    .cs :global(span.only-narrow) {
+      display: inline;
+    }
+    .head__text .eyebrow {
+      margin-top: 16px;
+    }
+    .head__title {
+      margin-top: 10px;
+      font-size: 30px;
+      line-height: 34px;
+    }
+    .head__sum {
+      margin-top: 16px;
+      font-size: 16px;
+      line-height: 25px;
+    }
+    .details {
+      padding: 8px 20px;
+    }
+    .details div {
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 12px;
+      padding: 13px 0;
+    }
+
+    /* tiles become rows of one card */
+    .stats {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      padding: 6px 20px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--card);
+    }
+    .stats li {
+      grid-template-columns: 96px minmax(0, 1fr);
+      align-items: center;
+      gap: 14px;
+      padding: 16px 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+    .stats li + li {
+      border-top: 1px solid var(--line);
+    }
+    .stats b {
+      font-size: 32px;
+      line-height: 36px;
+    }
+    .stats span {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .sec,
+    .sec__block {
+      gap: 16px;
+    }
+    .disc {
+      gap: 48px;
+    }
+    .drow {
+      gap: 20px;
+    }
+    .drow__text h3 {
+      font-size: 22px;
+      line-height: 28px;
+    }
+    .drow__text p,
+    .drow__text li {
+      font-size: 15px;
+      line-height: 23px;
+    }
+    .sec__copy {
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .sec__copy h2 {
+      font-size: 26px;
+      line-height: 32px;
+    }
+    .sec__copy p:not(.eyebrow) {
+      font-size: 16px;
+      line-height: 25px;
+    }
+    #solutions,
+    #results {
+      gap: 16px;
+    }
+    #solutions > .sec__block--flow {
+      margin-top: 20px;
+    }
+    .pair,
+    .trio {
+      gap: 16px;
+    }
+    .fig {
+      border-radius: 24px;
+    }
+    .card {
+      padding: 24px 22px;
+      border-radius: 20px;
+    }
+    .card--sm h3,
+    .card--big h3 {
+      font-size: 22px;
+      line-height: 28px;
+    }
+    .card--big {
+      gap: 10px;
+      padding: 24px 22px;
+    }
+    .card--big > p:not(.eyebrow) {
+      font-size: 15px;
+      line-height: 23px;
+    }
+    /* 01: smaller frame shadow */
+    .canvas .bz {
+      --bzs: 6;
+    }
+    .brief {
+      margin-block: -40px;
+    }
+    .brief__item {
+      padding-top: 20px;
+    }
+    .role {
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 14px;
+    }
+    .brief__body {
+      font-size: 16px;
+      line-height: 25px;
+    }
+    .next__card {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 26px 22px 28px;
+      border-radius: 20px;
+    }
+    .next__title {
+      font-size: 26px;
+      line-height: 32px;
+    }
+  }
+</style>

@@ -1,0 +1,111 @@
+---
+import { Image } from 'astro:assets';
+import landing from '../../assets/screens/telther-landing.png';
+import { sideProjects } from '../../data/site';
+
+const t = sideProjects.telther;
+const bars = [6, 12, 18, 9, 16, 12, 18, 8, 12, 6];
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+---
+
+<div class="canvas" style="--cw:658;--ch:420;--mcw:350;--mch:272;--gy:0">
+  <div
+    class="at browser rv-lift"
+    style="--x:44;--y:46;--w:570;--mx:20;--my:48;--mw:310;--d:100ms;--f:8"
+    data-float
+  >
+    <div class="browser__bar"><i></i><i></i><i></i><b></b></div>
+    <div class="browser__screen">
+      <Image
+        src={landing}
+        alt="Telther landing page: AI agents that call your customers in Arabic"
+        widths={[640, 1140, landing.width]}
+        sizes="(max-width: 599px) 80vw, 570px"
+        loading="lazy"
+      />
+    </div>
+  </div>
+
+  <span
+    class="at sticker call rv-pop"
+    style="--x:510;--y:32;--mx:214;--my:22;--r:-4deg;--d:520ms"
+    aria-label={`Call in progress, ${mmss(t.callStart)}`}
+  >
+    <span class="bars" aria-hidden="true">
+      {bars.map((h, i) => <i style={`--h:${h};--i:${i}`} />)}
+    </span>
+    <span class="call__time" data-call-timer={t.callStart} aria-hidden="true"
+      >{mmss(t.callStart)}</span
+    >
+  </span>
+
+  <span class="at sticker done rv-pop" style="--x:26;--y:353;--mx:10;--my:217;--r:3deg;--d:1100ms">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="8"></circle>
+      <path d="m4.5 8.3 2.5 2.4L11.5 5.6" pathLength="1"></path>
+    </svg>
+    {t.confirmed}
+  </span>
+</div>
+
+<style>
+  .sticker {
+    --sticker-shadow: var(--green-deep);
+  }
+  .call {
+    gap: calc(8 * var(--u));
+    height: calc(36 * var(--u));
+  }
+  .bars {
+    display: flex;
+    align-items: center;
+    gap: calc(3 * var(--u));
+    height: calc(18 * var(--u));
+  }
+  .bars i {
+    width: calc(3 * var(--u));
+    height: calc(var(--h) * var(--u));
+    border-radius: 999px;
+    background: var(--green);
+    transform-origin: 50% 50%;
+  }
+  :global(.is-live) .bars i {
+    animation: talk 0.9s ease-in-out calc(var(--i) * -0.13s) infinite alternate;
+  }
+  @keyframes talk {
+    from {
+      scale: 1 0.35;
+    }
+    to {
+      scale: 1 1.1;
+    }
+  }
+  .call__time {
+    min-width: 4ch;
+    font: 500 max(10px, calc(12 * var(--u))) / 1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .done {
+    gap: calc(8 * var(--u));
+    height: calc(35 * var(--u));
+  }
+  .done svg {
+    width: calc(16 * var(--u));
+    height: calc(16 * var(--u));
+  }
+  .done circle {
+    fill: var(--green);
+  }
+  .done path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    transition: stroke-dashoffset 0.35s var(--ease-out) 1.35s;
+  }
+  :global(html.js [data-reveal]:not(.is-in)) .done path {
+    stroke-dashoffset: 1;
+  }
+</style>

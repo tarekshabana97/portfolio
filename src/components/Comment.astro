@@ -1,0 +1,15 @@
+---
+interface Props {
+  text: string;
+  pin?: boolean;
+  class?: string;
+  [key: string]: unknown;
+}
+const { text, pin = false, class: cls = '', ...rest } = Astro.props;
+---
+
+<div class:list={['comment', cls]} {...rest}>
+  <div class="comment__who"><i>T</i>Tarek</div>
+  <p class="comment__text">{text}</p>
+  {pin && <span class="comment__pin" aria-hidden="true" />}
+</div>

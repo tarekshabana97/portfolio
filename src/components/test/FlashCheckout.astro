@@ -1,0 +1,1542 @@
+---
+// The Flash checkout rebuilt in HTML for the test page, at the app's own size
+// (390 x 844). Built from the Figma frames: Design 1 303:9340, Design 2 303:9504
+// (W2P9Ril8uISEuknQ7oMu41), and the new-user prototype in ntncn6oN1QT0onILXOBJUE:
+// Homepage 1:1818, offer variants 1:3910 / 5:3185 / 2052:5629, success 1:1648.
+//
+// mode "live": the new-user task. Home, then Confirm payment with the payment
+// method sheet open. State lives in data attributes on the root and the test
+// page script changes them (data-act on every hotspot).
+// mode "glance": the screen shown for five seconds, a returning user with a
+// saved card, nothing clickable.
+import { svg } from './svg';
+import statusRaw from '../../assets/flash/status-icons.svg?raw';
+import backRaw from '../../assets/flash/back.svg?raw';
+import supportRaw from '../../assets/flash/support.svg?raw';
+import chevronRaw from '../../assets/flash/chevron.svg?raw';
+import foodbankRaw from '../../assets/flash/foodbank.svg?raw';
+import infoRaw from '../../assets/flash/info.svg?raw';
+import coinRaw from '../../assets/flash/rewards-coin.svg?raw';
+import closeRaw from '../../assets/flash/close.svg?raw';
+import addRaw from '../../assets/flash/add.svg?raw';
+import sparkRaw from '../../assets/flash/new-tag-spark.svg?raw';
+import cardRaw from '../../assets/flash/card.svg?raw';
+import walletRaw from '../../assets/flash/wallet.svg?raw';
+import visaRaw from '../../assets/flash/visa.svg?raw';
+import appliedRaw from '../../assets/flash/applied-check.svg?raw';
+import offerInfoRaw from '../../assets/flash/offer-info.svg?raw';
+import moneyRaw from '../../assets/flash/offer-money.svg?raw';
+import successRaw from '../../assets/flash/success-check.svg?raw';
+import taxesInfoRaw from '../../assets/flash/taxes-info.svg?raw';
+import vodafone from '../../assets/flash/vodafone.png';
+import instapay from '../../assets/flash/instapay.png';
+import applepay from '../../assets/flash/applepay.png';
+import valu from '../../assets/flash/valu.png';
+
+interface Props {
+  design: 1 | 2;
+  mode?: 'live' | 'glance';
+  id?: string;
+}
+const { design, mode = 'live', id } = Astro.props;
+const live = mode === 'live';
+
+const saved = [
+  { m: 'card', label: 'New card' },
+  { m: 'wallet', label: 'New digital wallet' },
+];
+const other = [
+  { m: 'instapay', label: 'InstaPay', tag: 'New' },
+  { m: 'applepay', label: 'Apple Pay' },
+  { m: 'valu', label: 'Valu' },
+];
+// what the method row says once a method is picked
+const picked = [
+  { m: 'card', name: 'Debit/credit card' },
+  { m: 'wallet', name: 'Digital wallet' },
+  { m: 'instapay', name: 'InstaPay' },
+  { m: 'applepay', name: 'Apple Pay' },
+  { m: 'valu', name: 'Valu' },
+];
+const logo = (m: string) =>
+  m === 'card'
+    ? `<span class="pm pm--card">${svg(cardRaw)}</span>`
+    : m === 'wallet'
+      ? `<span class="pm pm--wallet">${svg(walletRaw)}</span>`
+      : m === 'visa'
+        ? `<span class="pm pm--visa">${svg(visaRaw)}</span>`
+        : m === 'instapay'
+          ? `<span class="pm pm--instapay"><img src="${instapay.src}" alt="" width="35" height="15" /></span>`
+          : m === 'applepay'
+            ? `<span class="pm pm--applepay"><img src="${applepay.src}" alt="" width="35" height="23" /></span>`
+            : `<span class="pm pm--valu"><img src="${valu.src}" alt="" width="27" height="6" /></span>`;
+const Tag = live ? 'button' : 'div';
+
+// toggle marks from the Figma vectors: the Flash rewards check (component
+// "toggle" 1:3509, On) and the donation heart ("donation" 1:3524: the same
+// heart, grey and smaller when off, pink when on)
+const check = '<svg viewBox="0 0 10.87 8.02" aria-hidden="true"><path d="M3.8 8.02 0 4.22l.95-.95 2.85 2.85L9.92 0l.95.95z"/></svg>';
+const heart = '<svg viewBox="0 0 16 14" aria-hidden="true"><path d="M 15.97 2.88 C 15.86 1.87 15.56 0.63 13.99 0.15 C 13.33 -0.05 12.4 0.03 11.43 0.4 C 10.76 0.65 9.41 1.45 8.41 3.53 C 8.28 3.79 8.04 4.66 8.04 4.66 C 8.04 4.66 7.7 3.81 7.6 3.52 C 6.98 1.7 5.25 0.6 4.57 0.35 C 3.6 -0.01 2.67 -0.09 2.01 0.11 C 0.44 0.58 0.14 1.82 0.03 2.83 C -0.13 4.22 0.39 5.49 1.18 6.64 C 1.54 7.17 1.95 7.66 2.41 8.11 L 7.45 13.73 C 7.6 13.9 7.81 14 8.02 14 C 8.24 14 8.45 13.9 8.6 13.73 L 13.68 8.07 C 13.92 7.83 14.14 7.57 14.36 7.31 L 14.4 7.26 C 14.54 7.09 14.68 6.89 14.83 6.68 C 15.61 5.53 16.13 4.26 15.97 2.88 Z"/></svg>';
+
+// the breakdown under the total, from the amount_details component (Expanded=True,
+// 1:3753 in the prototype file): donation and discount lines show when they apply
+const info = svg(taxesInfoRaw, 'dt__info');
+const details = `<div class="dt"><div class="dt__in"><div class="dt__list">
+<p class="dt__row"><span>Amount</span><span>160.00 EGP</span></p>
+<p class="dt__row"><span class="dt__t">Taxes ${info}</span><span>40.00 EGP</span></p>
+<p class="dt__row"><span class="dt__t">Service fees ${info}</span><span>0.00 EGP</span></p>
+<p class="dt__row dt__row--donate"><span class="dt__t">Donation ${info}</span><span>5.00 EGP</span></p>
+<p class="dt__row dt__row--disc"><span>Discount</span><span>-20.00 EGP</span></p>
+</div></div></div>`;
+---
+
+<div
+  class="fx"
+  id={id}
+  data-design={design}
+  data-mode={mode}
+  data-screen={live ? 'home' : 'checkout'}
+  data-method={live ? '' : 'visa'}
+  data-offer="0"
+  data-donate="0"
+  data-rewards="1"
+  data-sheet="0"
+  data-details="0"
+  data-modal=""
+  aria-label={`Flash checkout, Design ${design}`}
+  role="group"
+>
+  {
+    live && (
+      <section class="home" aria-label="Air Recharge">
+        <div class="bar">
+          <span class="time">9:41</span>
+          <Fragment set:html={svg(statusRaw, 'sbar')} />
+        </div>
+        <div class="nav nav--home">
+          <span class="back">
+            <Fragment set:html={svg(backRaw)} />
+          </span>
+          <Fragment set:html={svg(supportRaw, 'support')} />
+        </div>
+        <p class="home__title">Air Recharge</p>
+        <div class="biller home__biller">
+          <img class="vf" src={vodafone.src} alt="" width="39" height="39" />
+          <span>
+            <b>Vodafone</b>
+            <small>Air Recharge</small>
+          </span>
+        </div>
+        <p class="home__label">Total amount</p>
+        <p class="home__amount">
+          200.00 <span>EGP</span>
+        </p>
+        <button class="cta home__cta" type="button" data-act="checkout">
+          Continue to checkout
+        </button>
+      </section>
+    )
+  }
+
+  <section class="co" aria-label="Confirm payment">
+    <div class="top">
+      <div class="bar">
+        <span class="time">9:41</span>
+        <Fragment set:html={svg(statusRaw, 'sbar')} />
+      </div>
+      <div class="nav">
+        <Tag class="back" type={live ? 'button' : undefined} data-act="back" aria-label="Back">
+          <Fragment set:html={svg(backRaw)} />
+        </Tag>
+        <span class="nav__title">Confirm payment</span>
+        <Fragment set:html={svg(supportRaw, 'support')} />
+      </div>
+    </div>
+
+    <div class="body">
+      {
+        design === 1 && (
+          <div class="sec sec--details">
+            <div class="biller">
+              <img class="vf" src={vodafone.src} alt="" width="39" height="39" />
+              <span>
+                <b>Air Recharge</b>
+                <small>+201093403465</small>
+              </span>
+            </div>
+            <Tag class="total" type={live ? 'button' : undefined} data-act="details" aria-expanded={live ? 'false' : undefined}>
+              <span class="total__label">Total Amount</span>
+              <span class="amt">
+                <i class="disc">-20</i>
+                <b data-bind="total">200.00</b>
+                <small>EGP</small>
+              </span>
+              <Fragment set:html={svg(chevronRaw, 'chev')} />
+            </Tag>
+            <Fragment set:html={details} />
+          </div>
+        )
+      }
+      {design === 1 && <hr />}
+
+      <div class="sec">
+        <p class="h">Available offers (2)</p>
+        <Tag class="offer" type={live ? 'button' : undefined} data-act="offer">
+          <span class="offer__copy offer__copy--off">
+            Get <b>10% off</b>, up-to 20 EGP
+          </span>
+          <span class="offer__copy offer__copy--on">
+            <span>
+              You’re saving <b>20 EGP</b> on
+            </span>
+            <span>
+              this payment! <Fragment set:html={svg(offerInfoRaw, 'offer__info')} />
+            </span>
+          </span>
+          <span class="apply apply--off">Apply</span>
+          <span class="apply apply--on">
+            <Fragment set:html={svg(appliedRaw, 'apply__check')} />
+            Applied
+          </span>
+          <Fragment set:html={svg(moneyRaw, 'offer__money')} />
+        </Tag>
+      </div>
+      <hr />
+
+      {
+        design === 2 && (
+          <div class="sec sec--method">
+            <p class="h">Payment method</p>
+            <div class="methods">
+              <Tag class="method" type={live ? 'button' : undefined} data-act="sheet">
+                <span class="method__opt method__opt--none">
+                  <span class="method__main">
+                    <span class="pm pm--add" set:html={svg(addRaw)} />
+                    <span class="method__name">Add payment method</span>
+                  </span>
+                  <span class="method__link">Add</span>
+                </span>
+                <span class="method__opt" data-m="visa">
+                  <span class="method__main">
+                    <Fragment set:html={logo('visa')} />
+                    <span class="method__name">Test card ****1234</span>
+                  </span>
+                  <span class="method__link">Add/Change</span>
+                </span>
+                {picked.map((p) => (
+                  <span class="method__opt" data-m={p.m}>
+                    <span class="method__main">
+                      <Fragment set:html={logo(p.m)} />
+                      <span class="method__name">{p.name}</span>
+                    </span>
+                    <span class="method__link">Change</span>
+                  </span>
+                ))}
+              </Tag>
+              <div class="rewards">
+                <span class="rewards__label">
+                  <Fragment set:html={svg(coinRaw, 'coin')} />
+                  <b>100 EGP</b>
+                  <small>Flash rewards</small>
+                </span>
+                <Tag class="tg tg--rewards" type={live ? 'button' : undefined} data-act="rewards" aria-label="Flash rewards">
+                  <span class="tg__knob" set:html={check} />
+                </Tag>
+              </div>
+            </div>
+          </div>
+        )
+      }
+      {design === 2 && <hr />}
+
+      <div class="sec">
+        <p class="h">Donate</p>
+        <Tag class="donate" type={live ? 'button' : undefined} data-act="donate">
+          <span class="donate__copy">
+            <span>Add 5 EGP donation to the</span>
+            <span class="donate__line">
+              <span class="donate__org">
+                Egyptian Food Bank
+                <Fragment set:html={svg(foodbankRaw, 'leaf')} />
+              </span>
+              <Fragment set:html={svg(infoRaw, 'info')} />
+            </span>
+          </span>
+          <span class="tg tg--donate">
+            <span class="tg__knob" set:html={heart} />
+          </span>
+        </Tag>
+      </div>
+    </div>
+
+    <div class:list={['dock', `dock--${design}`]}>
+      {
+        design === 1 && (
+          <div class="methods">
+            <Tag class="method" type={live ? 'button' : undefined} data-act="sheet">
+              <span class="method__opt method__opt--none">
+                <span class="method__main">
+                  <span class="pm pm--add" set:html={svg(addRaw)} />
+                  <span class="method__name">Add payment method</span>
+                </span>
+                <span class="method__link">Add</span>
+              </span>
+              <span class="method__opt" data-m="visa">
+                <span class="method__main">
+                  <Fragment set:html={logo('visa')} />
+                  <span class="method__name">Test card ****1234</span>
+                </span>
+                <span class="method__link">Add/Change</span>
+              </span>
+              {picked.map((p) => (
+                <span class="method__opt" data-m={p.m}>
+                  <span class="method__main">
+                    <Fragment set:html={logo(p.m)} />
+                    <span class="method__name">{p.name}</span>
+                  </span>
+                  <span class="method__link">Change</span>
+                </span>
+              ))}
+            </Tag>
+            <div class="rewards">
+              <span class="rewards__label">
+                <Fragment set:html={svg(coinRaw, 'coin')} />
+                <b>100 EGP</b>
+                <small>Flash rewards</small>
+              </span>
+              <Tag class="tg tg--rewards" type={live ? 'button' : undefined} data-act="rewards" aria-label="Flash rewards">
+                <span class="tg__knob" set:html={check} />
+              </Tag>
+            </div>
+          </div>
+        )
+      }
+      {
+        design === 2 && (
+          <div class="summary">
+            <div class="biller">
+              <img class="vf" src={vodafone.src} alt="" width="39" height="39" />
+              <span>
+                <b>Air Recharge</b>
+                <small>+201093403465</small>
+              </span>
+            </div>
+            <Tag class="total total--2" type={live ? 'button' : undefined} data-act="details" aria-expanded={live ? 'false' : undefined}>
+              <span class="amt">
+                <i class="disc">-20</i>
+                <b data-bind="total">200.00</b>
+                <small>EGP</small>
+              </span>
+              <span class="total__label">View details</span>
+              <Fragment set:html={svg(chevronRaw, 'chev')} />
+            </Tag>
+            <Fragment set:html={details} />
+          </div>
+        )
+      }
+      <div class="pay">
+        <Tag class="cta" type={live ? 'button' : undefined} data-act="pay">
+          {
+            design === 1 ? (
+              <span>
+                Pay <span data-bind="total">200.00</span> <small>EGP</small>
+              </span>
+            ) : (
+              <span>Pay now</span>
+            )
+          }
+        </Tag>
+        <p class="pay__note">
+          Only <span data-bind="card">100.00</span> will be deducted from your card 🎉
+        </p>
+      </div>
+    </div>
+
+    {
+      live && (
+        <Fragment>
+          <div class="scrim" data-act="close" />
+          <div class="sheet" role="dialog" aria-label="Select payment method">
+            <div class="sheet__head">
+              <span class="sheet__filler" />
+              <span class="sheet__handle" />
+              <button class="sheet__close" type="button" data-act="close" aria-label="Close">
+                <Fragment set:html={svg(closeRaw)} />
+              </button>
+            </div>
+            <p class="sheet__title">Select payment method</p>
+            <div class="sheet__groups">
+              <div class="sheet__group">
+                <p class="h">Saved</p>
+                {saved.map((o) => (
+                  <button class="opt" type="button" data-act="pick" data-m={o.m}>
+                    <span class="opt__main">
+                      <span class="pm pm--add" set:html={svg(addRaw)} />
+                      {o.label}
+                    </span>
+                    <span class="radio" />
+                  </button>
+                ))}
+              </div>
+              <div class="sheet__group">
+                <p class="h">Other</p>
+                {other.map((o) => (
+                  <button class="opt" type="button" data-act="pick" data-m={o.m}>
+                    <span class="opt__main">
+                      <Fragment set:html={logo(o.m)} />
+                      {o.label}
+                      {o.tag && (
+                        <span class="newtag">
+                          {o.tag}
+                          <Fragment set:html={svg(sparkRaw, 'newtag__spark')} />
+                        </span>
+                      )}
+                    </span>
+                    <span class="radio" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div class="modal modal--processing" role="status">
+            <svg class="chevrons" viewBox="0 0 180 100" aria-hidden="true">
+              <path d="M6 23.3 22 6.7 63.3 48.3 22 92.7 6 76.7 30.7 49.3Z" />
+              <path d="M61 23.3 77 6.7 118.3 48.3 77 92.7 61 76.7 85.7 49.3Z" />
+              <path d="M116 23.3 132 6.7 173.3 48.3 132 92.7 116 76.7 140.7 49.3Z" />
+            </svg>
+            <p>Processing your payment...</p>
+          </div>
+
+          <div class="modal modal--success" role="status">
+            <Fragment set:html={svg(successRaw, 'success__art')} />
+            <div class="success__row">
+              <span>
+                <img src={vodafone.src} alt="" width="20" height="20" />
+                Vodafone
+              </span>
+              <b>Successful!</b>
+            </div>
+            <div class="success__ctas">
+              <button class="pill pill--solid" type="button" data-act="home">
+                View details
+              </button>
+              <button class="pill" type="button" data-act="home">
+                Back to home
+              </button>
+            </div>
+          </div>
+        </Fragment>
+      )
+    }
+  </section>
+</div>
+
+<style is:global>
+  /* All sizes are the app's own points at 390 x 844. The page scales the whole
+     screen with a transform, so nothing in here is responsive. */
+  .fx {
+    --night: #2c2c84;
+    --twilight: #4a4ac6;
+    --text: #434547;
+    --g2: #f5f5f5;
+    --g3: #f3f2f2;
+    --g4: #dbdada;
+    --lime: #cbf15e;
+    --lime-80: rgba(203, 241, 94, 0.8);
+    --dark-lime: #7fcb04;
+    position: relative;
+    width: 390px;
+    height: 844px;
+    overflow: hidden;
+    background: var(--g2);
+    color: var(--text);
+    font-family: 'Raleway Variable', Raleway, system-ui, sans-serif;
+    font-weight: 500;
+    font-feature-settings:
+      'salt' 1,
+      'liga' 0,
+      'lnum' 1,
+      'pnum' 1;
+    line-height: 1.4;
+    text-align: left;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fx svg {
+    display: block;
+    flex: none;
+    overflow: visible;
+  }
+  :where(.fx button) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-feature-settings: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+  .fx button:focus-visible {
+    outline: 2px solid var(--twilight);
+    outline-offset: 2px;
+  }
+  .fx p {
+    margin: 0;
+  }
+  .fx hr {
+    flex: none;
+    height: 12px;
+    margin: 0;
+    border: 0;
+    background: rgba(219, 218, 218, 0.6);
+  }
+  .fx b {
+    font-weight: 600;
+  }
+  .fx small {
+    font-size: inherit;
+  }
+
+  /* screens */
+  .fx .home,
+  .fx .co {
+    position: absolute;
+    inset: 0;
+  }
+  .fx[data-screen='home'] .co,
+  .fx[data-screen='checkout'] .home {
+    visibility: hidden;
+  }
+
+  /* status bar and header */
+  .fx .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 19px;
+  }
+  .fx .time {
+    width: 34.3px;
+    color: var(--night);
+    font:
+      600 15.6px/19px -apple-system,
+      'SF Pro Text',
+      system-ui,
+      sans-serif;
+  }
+  .fx .sbar {
+    width: 69.3px;
+    height: 11.8px;
+  }
+  .fx .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 21px;
+  }
+  .fx .back {
+    position: relative;
+    width: 10px;
+    height: 18px;
+  }
+  .fx .back svg {
+    position: absolute;
+    left: -1.5px;
+    top: -0.75px;
+    width: 12.17px;
+    height: 19.49px;
+  }
+  .fx .nav__title {
+    color: var(--night);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 21px;
+  }
+  .fx .support {
+    width: 24px;
+    height: 20px;
+  }
+  .fx .top {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 390px;
+    height: 88px;
+    padding: 14px 20px 16px;
+    background: var(--g2);
+  }
+
+  /* home */
+  .fx .home {
+    background: #fff;
+  }
+  .fx .home .bar {
+    position: absolute;
+    left: 20px;
+    top: 14px;
+    width: 350px;
+  }
+  .fx .nav--home {
+    position: absolute;
+    left: 20px;
+    top: 49px;
+    width: 350px;
+  }
+  .fx .home__title {
+    position: absolute;
+    left: 20px;
+    top: 98px;
+    color: var(--night);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 29.4px;
+  }
+  .fx .home__biller {
+    position: absolute;
+    left: 20px;
+    top: 143px;
+    width: 350px;
+  }
+  .fx .home__biller small {
+    font-size: 14px;
+    line-height: 22px;
+  }
+  .fx .home__label {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 286px;
+    color: var(--night);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 29.4px;
+    text-align: center;
+  }
+  .fx .home__amount {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 323px;
+    color: var(--night);
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 29.4px;
+    text-align: center;
+  }
+  .fx .home__amount span {
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .fx .home__cta {
+    position: absolute;
+    left: 20px;
+    top: 749px;
+    width: 350px;
+  }
+
+  /* shared pieces */
+  .fx .biller {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(219, 218, 218, 0.6);
+  }
+  .fx .biller > span {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .fx .biller b {
+    font-size: 16px;
+    line-height: normal;
+  }
+  .fx .biller small {
+    font-size: 14px;
+    line-height: 22px;
+  }
+  .fx .vf {
+    width: 39.1px;
+    height: 39.3px;
+    object-fit: cover;
+  }
+  .fx .cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 50.6px;
+    padding: 12px 10px;
+    border-radius: 14px;
+    background: var(--night);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 26.6px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .fx .cta small {
+    font-size: 14px;
+  }
+
+  /* checkout body */
+  .fx .body {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 88px;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 290px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .fx .body::-webkit-scrollbar {
+    display: none;
+  }
+  .fx .sec {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 20px;
+  }
+  .fx .sec--details {
+    gap: 0;
+    padding: 20px 20px 8px;
+  }
+  .fx .sec--method {
+    gap: 8px;
+    padding: 20px 20px 8px;
+  }
+  .fx .h {
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .fx .total {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 0;
+    color: var(--night);
+  }
+  .fx .total__label {
+    flex: 1;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 22px;
+    white-space: nowrap;
+  }
+  .fx .amt {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .fx .amt b {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .fx .amt small {
+    font-size: 14px;
+  }
+  .fx .disc {
+    display: none;
+    margin-right: 4px;
+    color: var(--dark-lime);
+    font-size: 20px;
+    font-style: normal;
+    font-weight: 700;
+  }
+  .fx[data-offer='1'] .disc {
+    display: inline;
+  }
+  .fx .chev {
+    width: 16px;
+    height: 8.7px;
+    rotate: 180deg;
+    transition: rotate 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fx[data-details='1'] .chev {
+    rotate: 0deg;
+  }
+  .fx .total {
+    width: 100%;
+  }
+  .fx .total--2 {
+    background: #fff;
+  }
+  /* the open breakdown drops the collapsed "-20" and lists a Discount line */
+  .fx[data-details='1'] .disc {
+    display: none;
+  }
+  .fx .dt {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fx[data-details='1'] .dt {
+    grid-template-rows: 1fr;
+  }
+  .fx .dt__in {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .fx .dt__list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+  .fx .dt__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 22px;
+    white-space: nowrap;
+  }
+  .fx .dt__t {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .fx .dt__info {
+    width: 13.3px;
+    height: 13.3px;
+  }
+  .fx .dt__row--disc {
+    color: var(--dark-lime);
+    font-weight: 600;
+    line-height: 26.6px;
+  }
+  .fx[data-donate='0'] .dt__row--donate,
+  .fx[data-offer='0'] .dt__row--disc {
+    display: none;
+  }
+  /* Design 2's card grows upward, so the page under it gets more room to scroll */
+  .fx[data-design='2'][data-details='1'] .body {
+    padding-bottom: 470px;
+  }
+  .fx .total--2 .amt {
+    flex: 1;
+  }
+  .fx .total--2 .total__label {
+    flex: none;
+  }
+
+  /* offer */
+  .fx .offer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 350px;
+    height: 64px;
+    padding: 10px 10px 10px 12px;
+    border: 2px solid var(--g3);
+    border-radius: 12px;
+    background: #fff;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .fx .offer__copy {
+    flex: 1;
+    min-width: 0;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .fx .offer__copy--on {
+    display: none;
+    flex-direction: column;
+  }
+  .fx .offer__copy--on > span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .fx .offer__info {
+    width: 13.3px;
+    height: 13.3px;
+  }
+  .fx .apply {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 42.6px;
+    border-radius: 12px;
+    color: var(--night);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 26.6px;
+    white-space: nowrap;
+  }
+  .fx .apply--off {
+    width: 90px;
+    padding: 8px 12px;
+    background: var(--lime-80);
+  }
+  .fx .apply--on {
+    display: none;
+    gap: 4px;
+    padding: 8px 8px 8px 6px;
+    border: 1px solid var(--g3);
+    background: rgba(255, 255, 255, 0.7);
+  }
+  .fx .apply__check {
+    width: 13px;
+    height: 10px;
+  }
+  .fx .offer__money {
+    position: absolute;
+    right: -16.4px;
+    top: -19px;
+    width: 45.4px;
+    height: 42.2px;
+    opacity: 0;
+    transform: translateY(4px) scale(0.9);
+    transition:
+      opacity 0.2s ease,
+      transform 0.25s ease;
+    pointer-events: none;
+  }
+  .fx[data-offer='1'] .offer {
+    border-color: var(--lime);
+    background: var(--lime-80);
+  }
+  .fx[data-offer='1'] .offer__copy--off,
+  .fx[data-offer='1'] .apply--off {
+    display: none;
+  }
+  .fx[data-offer='1'] .offer__copy--on,
+  .fx[data-offer='1'] .apply--on {
+    display: flex;
+  }
+  .fx[data-offer='1'] .offer__money {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* donation */
+  .fx .donate {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 350px;
+    padding: 16px;
+    border: 2px solid var(--g3);
+    border-radius: 16px;
+    background: #fff;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .fx .donate__copy {
+    display: flex;
+    flex-direction: column;
+    width: 196px;
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .fx .donate__line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .fx .donate__org {
+    display: flex;
+    align-items: flex-start;
+    gap: 2px;
+    color: #036635;
+    font-weight: 600;
+  }
+  .fx .leaf,
+  .fx .info {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* toggles, 52 x 32, from the Figma components.
+     Flash rewards = "toggle" (1:3509): off is a grey outlined track with a plain
+     grey 24px knob; on is Twilight with a white knob and a Night check.
+     Donation = the heart switch in "donation" (1:3524): off is the same grey
+     track with a grey 26px knob and a pale heart; on is a white track with a
+     light blue knob and a pink heart, and the card turns light blue. */
+  .fx .tg {
+    position: relative;
+    flex: none;
+    width: 52px;
+    height: 32px;
+    border-radius: 100px;
+    background: var(--g2);
+    box-shadow: inset 0 0 0 2px #999;
+    transition:
+      background-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .fx .tg__knob {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #999;
+    transition:
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.2s ease;
+  }
+  .fx .tg--rewards .tg__knob {
+    left: 4px;
+    top: 4px;
+    width: 24px;
+    height: 24px;
+  }
+  .fx .tg--rewards svg {
+    width: 10.87px;
+    height: 8.02px;
+    fill: var(--night);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .fx[data-rewards='1'] .tg--rewards {
+    background: var(--twilight);
+    box-shadow: none;
+  }
+  .fx[data-rewards='1'] .tg--rewards .tg__knob {
+    background: #fff;
+    transform: translateX(20px);
+  }
+  .fx[data-rewards='1'] .tg--rewards svg {
+    opacity: 1;
+  }
+  .fx .tg--donate .tg__knob {
+    left: 4px;
+    top: 3px;
+    width: 26px;
+    height: 26px;
+  }
+  .fx .tg--donate svg {
+    width: 16px;
+    height: 14px;
+    fill: #dbdada;
+    transform: translateY(0.5px) scale(0.875);
+    transition:
+      fill 0.2s ease,
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fx[data-donate='1'] .tg--donate {
+    background: #fff;
+    box-shadow: none;
+  }
+  .fx[data-donate='1'] .tg--donate .tg__knob {
+    background: #cde6f6;
+    transform: translateX(19px);
+  }
+  .fx[data-donate='1'] .tg--donate svg {
+    fill: #ed3b7c;
+    transform: translateY(0.5px);
+  }
+  .fx[data-donate='1'] .donate {
+    border-color: transparent;
+    background: rgba(205, 230, 246, 0.5);
+  }
+
+  /* payment method row */
+  .fx .methods {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 350px;
+  }
+  .fx .method {
+    display: block;
+    width: 100%;
+    height: 56px;
+    padding: 12px;
+    border: 2px solid var(--g3);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .fx .method__opt {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    height: 100%;
+  }
+  .fx[data-method=''] .method__opt--none,
+  .fx[data-method='card'] .method__opt[data-m='card'],
+  .fx[data-method='wallet'] .method__opt[data-m='wallet'],
+  .fx[data-method='instapay'] .method__opt[data-m='instapay'],
+  .fx[data-method='applepay'] .method__opt[data-m='applepay'],
+  .fx[data-method='valu'] .method__opt[data-m='valu'],
+  .fx[data-method='visa'] .method__opt[data-m='visa'] {
+    display: flex;
+  }
+  .fx .method__main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .fx .method__name {
+    color: var(--night);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 26.6px;
+    white-space: nowrap;
+  }
+  .fx .method__link {
+    color: var(--twilight);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .fx .rewards {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .fx .rewards__label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .fx .rewards__label b {
+    margin-right: -2px;
+    color: var(--twilight);
+    font-size: 16px;
+    line-height: 26.6px;
+  }
+  .fx .rewards__label small {
+    color: var(--night);
+    font-size: 14px;
+    opacity: 0.8;
+  }
+  .fx .coin {
+    width: 18.2px;
+    height: 18.2px;
+  }
+
+  /* payment method logos, 27 x 27 boxes as in Flash's icon set */
+  .fx .pm {
+    position: relative;
+    display: block;
+    flex: none;
+    width: 27px;
+    height: 27px;
+    overflow: hidden;
+    border-radius: 4px;
+  }
+  .fx .pm > * {
+    position: absolute;
+  }
+  .fx .pm--add svg {
+    left: 1.5px;
+    top: 1.5px;
+    width: 24px;
+    height: 24px;
+  }
+  .fx .pm--card svg {
+    left: 1.7px;
+    top: 5.8px;
+    width: 23.6px;
+    height: 15.5px;
+  }
+  .fx .pm--wallet svg {
+    left: 4.2px;
+    top: 4.6px;
+    width: 18.5px;
+    height: 17.8px;
+  }
+  .fx .pm--visa svg {
+    left: 0;
+    top: 9.4px;
+    width: 27px;
+    height: 8.3px;
+  }
+  .fx .pm--instapay img {
+    left: -4.3px;
+    top: 6.1px;
+    width: 35.1px;
+    height: 14.7px;
+  }
+  .fx .pm--applepay img {
+    left: -3.8px;
+    top: 0.6px;
+    width: 34.6px;
+    height: 22.6px;
+  }
+  .fx .pm--valu img {
+    left: 0;
+    top: 10.5px;
+    width: 27px;
+    height: 5.9px;
+    object-fit: cover;
+  }
+
+  /* sticky bottom card */
+  .fx .dock {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    width: 390px;
+    padding: 20px 20px 32px;
+    border-radius: 16px 16px 0 0;
+    background: #fff;
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.1));
+  }
+  .fx .dock--1 {
+    gap: 28px;
+  }
+  .fx .dock--2 {
+    gap: 12px;
+  }
+  .fx .dock--2 .biller {
+    padding: 16px 0;
+  }
+  .fx .pay {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fx .pay .cta {
+    width: 350px;
+  }
+  .fx .pay__note {
+    height: 20px;
+    color: #707070;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .fx[data-rewards='0'] .pay__note {
+    visibility: hidden;
+  }
+
+  /* the payment method sheet */
+  .fx .scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: rgba(67, 69, 71, 0.7);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  .fx[data-sheet='1'] .scrim,
+  .fx[data-modal]:not([data-modal='']) .scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .fx[data-modal]:not([data-modal='']) .scrim {
+    pointer-events: none;
+  }
+  .fx .sheet {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 390px;
+    padding: 20px 28px 32px;
+    border-radius: 32px 32px 0 0;
+    background: #fff;
+    transform: translateY(102%);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fx[data-sheet='1'] .sheet {
+    transform: none;
+  }
+  .fx .sheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .fx .sheet__filler,
+  .fx .sheet__close,
+  .fx .sheet__close svg {
+    width: 24px;
+    height: 24px;
+  }
+  .fx .sheet__handle {
+    width: 80px;
+    height: 6px;
+    border-radius: 10px;
+    background: var(--g4);
+  }
+  .fx .sheet__title {
+    color: var(--night);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 29.4px;
+  }
+  .fx .sheet__groups {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .fx .sheet__group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fx .sheet__group .h {
+    margin-bottom: -4px;
+  }
+  .fx .opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 334px;
+    height: 55px;
+    padding: 14px 20px;
+    border: 1px solid var(--g4);
+    border-radius: 16px;
+    background: #fff;
+    transition: background-color 0.15s ease;
+  }
+  .fx .opt__main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .fx .opt .pm--add svg {
+    left: 1.5px;
+  }
+  .fx .radio {
+    position: relative;
+    width: 19px;
+    height: 19px;
+    border: 2px solid #c6c6c6;
+    border-radius: 10px;
+    background: #fff;
+  }
+  .fx[data-method='card'] .opt[data-m='card'],
+  .fx[data-method='wallet'] .opt[data-m='wallet'],
+  .fx[data-method='instapay'] .opt[data-m='instapay'],
+  .fx[data-method='applepay'] .opt[data-m='applepay'],
+  .fx[data-method='valu'] .opt[data-m='valu'] {
+    border-color: transparent;
+    background: rgba(205, 230, 246, 0.8);
+  }
+  .fx[data-method='card'] .opt[data-m='card'] .opt__main,
+  .fx[data-method='wallet'] .opt[data-m='wallet'] .opt__main,
+  .fx[data-method='instapay'] .opt[data-m='instapay'] .opt__main,
+  .fx[data-method='applepay'] .opt[data-m='applepay'] .opt__main,
+  .fx[data-method='valu'] .opt[data-m='valu'] .opt__main {
+    color: var(--night);
+    font-weight: 600;
+  }
+  .fx[data-method='card'] .opt[data-m='card'] .radio,
+  .fx[data-method='wallet'] .opt[data-m='wallet'] .radio,
+  .fx[data-method='instapay'] .opt[data-m='instapay'] .radio,
+  .fx[data-method='applepay'] .opt[data-m='applepay'] .radio,
+  .fx[data-method='valu'] .opt[data-m='valu'] .radio {
+    border-color: var(--night);
+    background: rgba(205, 230, 246, 0.8);
+  }
+  .fx[data-method='card'] .opt[data-m='card'] .radio::after,
+  .fx[data-method='wallet'] .opt[data-m='wallet'] .radio::after,
+  .fx[data-method='instapay'] .opt[data-m='instapay'] .radio::after,
+  .fx[data-method='applepay'] .opt[data-m='applepay'] .radio::after,
+  .fx[data-method='valu'] .opt[data-m='valu'] .radio::after {
+    content: '';
+    position: absolute;
+    inset: 2.5px;
+    border-radius: 10px;
+    background: var(--night);
+  }
+  .fx .newtag {
+    position: relative;
+    margin-left: 0;
+    padding: 0 3px;
+    border-radius: 5px;
+    background: var(--lime);
+    color: #036635;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    translate: 0 2px;
+  }
+  .fx .newtag__spark {
+    position: absolute;
+    right: -8px;
+    top: -6px;
+    width: 11px;
+    height: 13px;
+  }
+
+  /* processing and success */
+  .fx .modal {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #fff;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, -50%) scale(0.96);
+    transition:
+      opacity 0.2s ease,
+      transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s 0.25s;
+  }
+  .fx[data-modal='processing'] .modal--processing,
+  .fx[data-modal='success'] .modal--success {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, -50%);
+    transition:
+      opacity 0.2s ease,
+      transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fx .modal--processing {
+    justify-content: center;
+    gap: 84px;
+    width: 350px;
+    height: 340px;
+    border-radius: 26px;
+  }
+  .fx .modal--processing p {
+    color: var(--night);
+    font-size: 16px;
+  }
+  .fx .chevrons {
+    width: 170px;
+    height: 94px;
+    fill: #e4f8b0;
+    stroke: #e4f8b0;
+    stroke-width: 6;
+    stroke-linejoin: round;
+  }
+  .fx .chevrons path {
+    animation: chevron 1.2s ease-in-out infinite;
+  }
+  .fx .chevrons path:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .fx .chevrons path:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+  @keyframes chevron {
+    0%,
+    60%,
+    100% {
+      fill: #e4f8b0;
+      stroke: #e4f8b0;
+    }
+    20% {
+      fill: #cbf15e;
+      stroke: #cbf15e;
+    }
+  }
+  .fx .modal--success {
+    gap: 20px;
+    width: 330px;
+    padding: 20px 0 38px;
+    border-radius: 26px;
+  }
+  .fx .success__art {
+    width: 158.6px;
+    height: 157.6px;
+  }
+  .fx .success__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 290px;
+    padding: 16px;
+    border-radius: 14px;
+    background: #f9f9f9;
+  }
+  .fx .success__row span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .fx .success__row img {
+    width: 20px;
+    height: 20px;
+    object-fit: cover;
+  }
+  .fx .success__row b {
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(203, 241, 94, 0.3);
+    color: var(--dark-lime);
+    font-size: 14px;
+  }
+  .fx .success__ctas {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .fx .pill {
+    width: 200px;
+    height: 40px;
+    border: 2px solid var(--g2);
+    border-radius: 100px;
+    color: var(--night);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .fx .pill--solid {
+    border: 0;
+    background: var(--night);
+    color: #fff;
+  }
+
+  /* the five-second screen is a picture, nothing reacts */
+  .fx[data-mode='glance'] {
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fx .sheet,
+    .fx .modal,
+    .fx .scrim,
+    .fx .offer__money,
+    .fx .dt,
+    .fx .chev,
+    .fx .tg,
+    .fx .tg__knob,
+    .fx .tg svg,
+    .fx .donate {
+      transition-duration: 0s !important;
+    }
+    .fx .chevrons path {
+      animation: none;
+    }
+  }
+</style>

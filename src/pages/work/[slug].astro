@@ -1,0 +1,217 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CheckoutPanel from '../../components/panels/CheckoutPanel.astro';
+import InsightsPanel from '../../components/panels/InsightsPanel.astro';
+import LyrisePanel from '../../components/panels/LyrisePanel.astro';
+import CheckoutCase from '../../components/case/CheckoutCase.astro';
+import InsightsCase from '../../components/case/InsightsCase.astro';
+import LyriseCase from '../../components/case/LyriseCase.astro';
+import Contact from '../../components/Contact.astro';
+import HeroKit from '../../components/panels/HeroKit.astro';
+import { caseStudies, heroKits, site, type CaseStudy } from '../../data/site';
+
+export function getStaticPaths() {
+  return caseStudies.map((study) => ({ params: { slug: study.slug }, props: { study } }));
+}
+
+interface Props {
+  study: CaseStudy;
+}
+const { study } = Astro.props;
+const next = caseStudies[(caseStudies.indexOf(study) + 1) % caseStudies.length];
+const tone = { checkout: 'green', insights: 'yellow', lyrise: 'cream' }[study.slug];
+const title = study.title.join(' ');
+const kit = heroKits[study.slug];
+// the scene's framings that reach the kit beside the devices; the kit makes way
+// for them (cover-scene.ts, wideTrack). Measured on the 1344 panel at 1440 and 1280.
+const wide = { checkout: 'sum tiltTop tiltLow', insights: 'top date list listOut rows rowsLow whole low', lyrise: 'close' }[study.slug];
+---
+
+<!-- The cover opens into this page, and the case study follows it. -->
+<BaseLayout title={`${title.replace(/\.$/, '')} · ${site.name}`} description={study.summary}>
+  <!-- "Back to work" stays pinned to the top left for the whole page. -->
+  <div class="case-pin wrap">
+    <a class="case__back" href={`/#${study.slug}`}>
+      <svg viewBox="0 0 16 16" aria-hidden="true"
+        ><path
+          d="M13 8H3M7 4 3 8l4 4"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"></path></svg
+      >
+      Back to work
+    </a>
+  </div>
+  <article class="case wrap vt-on">
+
+    <div
+      class={`case__panel case__panel--${study.slug} panel panel--${tone} stage vt`}
+      style={`--vt:panel-${study.slug}`}
+      data-spy="overview"
+      data-wide={kit && wide ? wide : undefined}
+    >
+      {/* the cover's scene, which carries on from the cover's run */}
+      {study.slug === 'checkout' && <CheckoutPanel vt="dev-checkout" scene handoff="/" />}
+      {study.slug === 'insights' && <InsightsPanel vt="dev-insights" scene handoff="/" />}
+      {study.slug === 'lyrise' && <LyrisePanel vt="dev-lyrise" scene handoff="/" />}
+      {kit && <HeroKit slug={study.slug} kit={kit} />}
+    </div>
+
+    {study.slug === 'checkout' && <CheckoutCase study={study} next={next} />}
+    {study.slug === 'insights' && <InsightsCase study={study} next={next} />}
+    {study.slug === 'lyrise' && <LyriseCase study={study} next={next} />}
+  </article>
+  <Contact />
+</BaseLayout>
+
+<style>
+  /* The strip is sticky inside <main>, so the button stays pinned from the top
+     of the case study down to the contact section. The strip lets clicks
+     through; only the button takes them. Same button as "Back to case study"
+     on the test page. The section list (rail) sticks just under it. */
+  .case-pin {
+    position: sticky;
+    top: 20px;
+    z-index: 30;
+    margin-top: 24px;
+    pointer-events: none;
+  }
+  .case__back {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px 0 10px;
+    border: 1.5px solid var(--ink);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink);
+    font: 600 14px/1 var(--font-display);
+    text-decoration: none;
+    white-space: nowrap;
+    pointer-events: auto;
+    transition: background-color 0.15s ease;
+  }
+  /* a 46px target around the 36px button */
+  .case__back::before {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+  .case__back:hover {
+    background: #fff;
+  }
+  .case__back svg {
+    width: 16px;
+    height: 16px;
+  }
+  .case {
+    margin-top: 20px;
+  }
+  .case__panel {
+    border-radius: 28px;
+    /* the panel is wider than the cover, so the dots are drawn on the panel itself */
+    background-image: radial-gradient(circle, var(--panel-dot) 1.25px, transparent 1.8px);
+    background-size: 42px 42px;
+    background-position: 3px 6px;
+  }
+  .case__panel > :global(.canvas) {
+    --u: min(1px, calc(100cqw / var(--cw)));
+    width: calc(var(--cw) * var(--u));
+    margin-inline: auto;
+    background-image: none;
+  }
+  @media (max-width: 599px) {
+    .case__panel > :global(.canvas) {
+      --u: min(1px, calc(100cqw / var(--mcw)));
+      width: calc(var(--mcw) * var(--u));
+    }
+  }
+  /* As tall as its cover (Tarek, 2026-11-17: "the hero section for the case study
+     details screen should also be just as long"). The same rule as the cover's
+     (Cover.astro, from 1100px): the canvas keeps its 804 x 600 units and gets 36
+     units of band above and below, and the panel's dot grid keeps its 3, 6 offset
+     from the panel's corner (a unit is 1px here: the panel is at least 1004 wide).
+     The scene draws out to the panel's edges, so a close-up fills the band and
+     the side gaps (LyRise's laptop shows its edges) instead of ending in a hard
+     line at the canvas. --side is the gap beside the canvas, worked out once on
+     the scene (registered, so it inherits as a length, not as 100cqw of the
+     canvas). Replay stays 20 units from the panel's corner, as on the cover.
+     The kit fades for the close-ups that reach it (data-wide, --wide). */
+  @media (min-width: 1100px) {
+    .case__panel > :global(.canvas) {
+      margin-block: calc(36 * var(--u));
+    }
+    .case__panel > :global(.scene) {
+      --side: calc((100cqw - var(--cw) * var(--u)) / 2);
+      overflow: visible;
+      clip-path: inset(calc(-36 * var(--u)) calc(-1 * var(--side)) round 28px);
+    }
+    .case__panel > :global(.scene .replay) {
+      right: calc(20 * var(--u) - var(--side));
+      bottom: calc(-16 * var(--u));
+    }
+    .case__panel :global(.kit > *) {
+      opacity: calc(1 - var(--wide));
+    }
+    /* beside the devices: placed from the panel's top (HeroKit.astro, the Figma
+       panels), so they move down with the canvas */
+    @container (min-width: 1100px) {
+      .case__panel :global(.kit > *) {
+        margin-top: 36px;
+      }
+    }
+    /* Browsers without nested view-transition groups draw the canvas over the
+       window, not in it: there the sides stay shut for the move and open calmly
+       once it has landed. */
+    @supports not (view-transition-group: nearest) {
+      .case__panel > :global(.scene) {
+        transition: clip-path 0.3s var(--ease-move);
+      }
+      :global(html:active-view-transition) .case__panel > :global(.scene) {
+        clip-path: inset(calc(-36 * var(--u)) 0 round 28px);
+        transition: none;
+      }
+    }
+  }
+  /* LyRise: the cover's comment sits on the laptop screen. Here the panel has
+     room beside the laptop, so it moves off the screen (Figma 378:10964), and
+     where there is no room it is left out, as in the phone frame. */
+  @container (min-width: 1100px) {
+    .case__panel :global(.lyrise-comment) {
+      left: calc(782 * var(--u));
+      top: calc(150 * var(--u));
+    }
+  }
+  @container (max-width: 1099px) {
+    .case__panel :global(.lyrise-comment) {
+      display: none;
+    }
+  }
+  @media (max-width: 599px) {
+    .case-pin {
+      top: 12px;
+      margin-top: 20px;
+    }
+    .case {
+      margin-top: 16px;
+    }
+    /* Checkout: the scene's change captions sit just under the phone, at the
+       canvas's foot, so the kit row starts a little lower than on the other heroes */
+    .case__panel--checkout :global(.kit) {
+      margin-top: calc(8 * var(--u));
+    }
+    /* the still panel's phone canvas kept room for the comment under the
+       laptop; the scene keeps its own height (370), the 54% note being on its
+       screen. (:not() inside :global() is dropped by the compiler, hence two rules.) */
+    .case__panel--lyrise > :global(.canvas) {
+      height: calc(262 * var(--u));
+    }
+    .case__panel--lyrise > :global(.canvas.scene) {
+      height: calc(var(--mch) * var(--u));
+    }
+  }
+</style>

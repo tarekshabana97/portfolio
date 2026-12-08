@@ -1,0 +1,45 @@
+---
+// Served for any address that has no page (Cloudflare: not_found_handling
+// "404-page" in wrangler.jsonc). Same nav, footer and type as the rest of the site.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../data/site';
+---
+
+<BaseLayout title={`Page not found · ${site.name}`} description="There is no page at this address." noindex>
+  <section class="lost wrap" aria-labelledby="lost-title">
+    <h1 class="lost__title" id="lost-title">Page not found</h1>
+    <p class="lost__text">There is no page at this address. The case studies are on the home page.</p>
+    <a class="btn" href="/#work">See the work</a>
+  </section>
+</BaseLayout>
+
+<style>
+  .lost {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    /* lines up with the nav's name, at the wrap's edge */
+    padding: 160px 0 0;
+    min-height: 60svh;
+  }
+  .lost__title {
+    font: 600 44px/50px var(--font-display);
+  }
+  .lost__text {
+    max-width: 440px;
+    margin-bottom: 12px;
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 26px;
+  }
+  @media (max-width: 599px) {
+    .lost {
+      padding-top: 96px;
+    }
+    .lost__title {
+      font-size: 36px;
+      line-height: 42px;
+    }
+  }
+</style>

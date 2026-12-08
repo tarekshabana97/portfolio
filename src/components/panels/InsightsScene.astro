@@ -1,0 +1,686 @@
+---
+// The animated Insights cover on the landing page (InsightsPanel.astro with
+// `scene`). As served it is the rest frame: one centred phone with a
+// drag-to-compare, the previous Insights screen left of the handle and the
+// handed-off redesign right of it, both drawn as live markup by InsightsUi.
+// insights-scene.ts plays the scene once over it: the handle slides away, the
+// previous screen changes part by part into the redesign (its white bar
+// turning to dust), and the handle comes back. data-k marks every piece the
+// timeline moves; the canvas itself is the piece "cmp" (it carries --split).
+// Dragging is motion.ts's, as on the Checkout cover.
+import Phone from '../Phone.astro';
+import InsightsUi from './InsightsUi.astro';
+import { panelCopy } from '../../data/site';
+
+interface Props {
+  /** prefix for view-transition names: the whole canvas travels as <vt>-scene */
+  vt?: string;
+  /** on the cover: the case-study path whose hero carries the run on (cover-scene.ts) */
+  handoff?: string;
+}
+const { vt, handoff } = Astro.props;
+const c = panelCopy.insights;
+const s = c.scene;
+// the still panel's phone, at the same place (the cover's rest frame does not move)
+const PHONE = '--x:274;--y:33;--w:256;--mx:83;--my:30;--mw:184.3';
+// The phone's depth, as on the Checkout cover (CheckoutPanel.astro, the same
+// phone size): BODY_PLATES plates BODY_STEP apart behind the face and the drawn
+// back just behind the last; --zk in the CSS keeps the proportion it was tuned at.
+const BODY_PLATES = 8;
+const BODY_STEP = 1.6;
+const BACK_Z = -13.5;
+const ALT_BEFORE = 'The previous Insights screen: a monthly total, a chart, and the categories on a white sheet';
+const ALT_AFTER = 'The redesigned Your expenses screen: the total, the trend, and the list of expenses under a glass bar';
+
+// Captions in the type of Figma 545:14368: a problem with the previous screen
+// on the left, the change on the right, never over the phone or its shadow.
+// On a desktop they are placed per close-up: over the phone for the top of the
+// screen, in the top corners beside the far edge of the phone lying back for
+// the reorder, under it for the bottom bar; the words are as in site.ts, only
+// broken into lines that fit there. On a phone one line over the device (title
+// and reorder) or under it (the bottom bar): the problem, then the change on
+// the line under it.
+const rebreak = (lines: readonly string[], counts: number[]) => {
+  const words = lines.join(' ').split(/\s+/);
+  if (counts.reduce((a, n) => a + n, 0) !== words.length) throw new Error(`caption line counts: ${lines.join(' ')}`);
+  let i = 0;
+  return counts.map((n) => words.slice(i, (i += n)).join(' '));
+};
+const captions: Array<[string, readonly string[], 'l' | 'r', string]> = [
+  ['lblNameP', rebreak(s.nameProblem, [1, 1]), 'l', '--x:24;--y:16;--my:8'],
+  ['lblNameC', rebreak(s.nameChange, [1, 1]), 'r', '--rx:24;--y:16;--my:32'],
+  ['lblGradC', rebreak(s.gradChange, [1, 1, 1, 2, 1]), 'r', '--rx:24;--y:16;--my:32'],
+  ['lblListP', rebreak(s.listProblem, [1, 1, 1, 2]), 'l', '--x:24;--y:16;--my:8'],
+  ['lblListC', rebreak(s.listChange, [2, 3, 1, 1]), 'r', '--rx:24;--y:16;--my:32'],
+  ['lblBarP', rebreak(s.barProblem, [3, 3]), 'l', '--x:24;--y:496;--my:356'],
+  ['lblBarC', rebreak(s.barChange, [2, 2]), 'r', '--rx:24;--y:496;--my:380'],
+];
+---
+
+<div
+  class:list={['canvas scene compare', { vt }]}
+  style={`--cw:804;--ch:600;--mcw:350;--mch:444${vt ? `;--vt:${vt}-scene` : ''}`}
+  data-scene="insights"
+  data-state="rest"
+  data-handoff={handoff}
+  data-k="cmp"
+>
+  <div class="cam" data-k="cam">
+    {/* the phone's hard shadow: a plate in a box of its own, so it is always drawn
+        first, given the same moves as the phone (shown only while the scene plays) */}
+    <div class="castbox castbox--3d" data-k="shadeB">
+      <div class="turn turn--shade" data-k="shadeT">
+        <i class="at phoneshade" style={PHONE} aria-hidden="true"></i>
+      </div>
+    </div>
+    <div class="castbox castbox--3d" data-k="phoneB">
+      <div class="turn" data-k="phoneT">
+        {/* the body: plates stacked behind the face, the drawn back on the last */}
+        {
+          Array.from({ length: BODY_PLATES }, (_, k) => (
+            <i class="at phoneside" style={`${PHONE};--z:${-(k + 1) * BODY_STEP}`} aria-hidden="true"></i>
+          ))
+        }
+        <i class="at phoneside phoneback" style={`${PHONE};--z:${BACK_Z}`} aria-hidden="true">
+          <span class="back">
+            <span class="back__cam"><i class="lens"></i><i class="lens"></i><i class="lens"></i><i class="back__flash"></i></span>
+          </span>
+        </i>
+        <div class="phonebig">
+          <Phone pos={PHONE} sh={0.03125} reveal={false}>
+            <div class="cmp-before">
+              <div class="cmp-in"><InsightsUi look="before" alt={ALT_BEFORE} /></div>
+            </div>
+            <div class="cmp-after">
+              <div class="cmp-in"><InsightsUi alt={ALT_AFTER} /></div>
+            </div>
+          </Phone>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {
+    captions.map(([k, lines, side, pos]) => (
+      <span class={`at slabel slabel--${side} is-off`} data-k={k} style={pos} aria-hidden="true">
+        {lines.map((line) => (
+          <span class="slabel__line">{line} </span>
+        ))}
+      </span>
+    ))
+  }
+
+  {/* the compare's labels, at the still panel's places */}
+  <div class="cmplbl" data-k="cmpLbl">
+    <div class="cmpside" data-k="sideB">
+      <span class="at chip chip--before side--before pt-12" style="--x:184;--y:105;--mx:14;--my:44">{c.before}</span>
+      <p class="at cap cap--left side--before" style="--x:74;--y:143;--w:180">{c.beforeCaption}</p>
+    </div>
+    <div class="cmpside" data-k="sideA">
+      <span class="at chip chip--after side--after pt-12" style="--x:568;--y:105;--mx:285;--my:44">{c.after}</span>
+      <p class="at cap side--after" style="--x:568;--y:143;--w:180">{c.afterCaption}</p>
+    </div>
+  </div>
+
+  <span class="compare__hit" aria-hidden="true"></span>
+  <input
+    class="compare__range"
+    type="range"
+    min="0"
+    max="1000"
+    value="500"
+    aria-label="Compare the previous and redesigned Insights screens"
+  />
+  <div class="cmpui" aria-hidden="true" data-k="cmpUi">
+    <span class="compare__divider"></span>
+    <span class="compare__handle">
+      <svg viewBox="0 0 24 14"><path d="M7 0 0 7l7 7M17 0l7 7-7 7"></path></svg>
+    </span>
+    <span class="compare__cursor" data-k="cmpCur">
+      <svg viewBox="-1 -1 15 22"><path d="M0 0v16.5l4.4-3.9 3.2 7 2.8-1.2-3.1-6.8H13z"></path></svg>
+      <b>{c.cursor}</b>
+    </span>
+  </div>
+  <span class="compare__hint sticker" data-k="cmpHint" aria-hidden="true">{c.hint}</span>
+
+  <button class="replay" type="button" data-replay tabindex="-1">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 8.6A5.5 5.5 0 1 0 4.2 3.9"></path><path d="M2.4 1.9v3.4h3.4"></path></svg>
+    {s.replay}
+  </button>
+</div>
+
+<script>
+  import '../../scripts/insights-scene';
+</script>
+
+<style>
+  /* The canvas is a size container, so 100cqw inside it is the canvas's own
+     width (on the case page the panel is wider), and it clips the close-ups, as
+     the cover's panel does. Between the cover and the case study the whole
+     canvas is one view-transition piece (--vt:<vt>-scene, global.css). */
+  .scene {
+    container-type: inline-size;
+    overflow: clip;
+  }
+  /* ---------- the camera, and the phone as a body that turns and leans ----------
+     The camera looks at the phone with perspective from the phone's centre; the
+     phone leans around that point (phoneB) and turns around its upright axis
+     (phoneT). Its body is a stack of dark plates behind the face with the drawn
+     back on the last one (as on the Checkout cover, copied here). Its hard
+     shadow is a plate on the face's own plane, in a box drawn first, given the
+     same moves: upright and facing front it is the rest frame's box shadow,
+     to the pixel, so nothing changes as a run starts or ends. */
+  .cam,
+  .castbox {
+    position: absolute;
+    inset: 0;
+  }
+  .scene {
+    --pc: 49.8%; /* the phone's centre, as a share of the canvas height */
+    --pd: 1276; /* the camera's distance, in canvas units */
+    --zk: 1.1169; /* the body's depth scale: 256 / 229.2, the width it was tuned at */
+  }
+  .cam {
+    transform-origin: 0 0;
+    perspective: calc(var(--pd) * var(--u));
+    perspective-origin: 50% var(--pc);
+  }
+  .castbox--3d {
+    transform-origin: 50% var(--pc);
+    transform-style: preserve-3d;
+  }
+  .turn {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+  }
+  /* laid out at three times its size and scaled back, so the text stays sharp
+     while the phone is turned and the camera is close */
+  .phonebig {
+    --u: calc(3 * 100cqw / var(--cw));
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 300%;
+    height: 300%;
+    transform-origin: 0 0;
+    transform: scale(calc(1 / 3));
+  }
+  .phoneside,
+  .phoneshade {
+    --u1: calc(100cqw / var(--cw));
+    --u: calc(3 * var(--u1));
+    aspect-ratio: 229.2 / 476;
+    border-radius: calc(var(--_w) * var(--u) * 0.1585);
+    transform-origin: calc(var(--_x) * var(--u) * -1) calc(var(--_y) * var(--u) * -1);
+    transform: translateZ(calc(var(--z) * var(--zk) * var(--u1))) scale(calc(1 / 3));
+  }
+  /* The plates and the shadow are flat fills. Painted as the plate's own
+     background, each was a phone-sized picture that Chrome kept at close-up
+     resolution for the whole run: about 23 MB apiece, 200 MB a phone, and with
+     two scenes run the page went past the browser's graphics memory, which
+     left the whole card blank on a fast scroll back to it (2026-11-19, seen
+     only in a real window at device scale 2). A fill on a layer of its own
+     under the plate's rounded clip is drawn as plain colour: nothing is
+     stored, and the edge is cut at screen resolution at any zoom. */
+  .phoneside,
+  .phoneshade {
+    overflow: clip;
+  }
+  .phoneside::before,
+  .phoneshade::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #2b2924;
+    will-change: transform;
+  }
+  /* the shadow: the box shadow's offset (0.03125 of the phone's width) */
+  .phoneshade {
+    --so: calc(var(--_w) * var(--u1) * 0.03125);
+    transform: translate(var(--so), var(--so)) scale(calc(1 / 3));
+  }
+  .phoneshade::before {
+    background: var(--shadow);
+  }
+  .turn--shade {
+    transform-origin: 50% var(--pc);
+  }
+  /* at rest (and with reduced motion) the phone is the flat rest frame: its
+     own box shadow, no plates */
+  .scene[data-state='rest'] .phoneside,
+  .scene[data-state='rest'] .phoneshade,
+  .scene[data-state='done'] .phoneside,
+  .scene[data-state='done'] .phoneshade {
+    visibility: hidden;
+  }
+  .scene:not([data-state='rest']):not([data-state='done']) :global(.phone) {
+    box-shadow: none;
+  }
+  /* The back plate is a flat fill too. Its drawn camera (.back, as on the
+     Checkout phone, which does turn round) is switched off here: this phone
+     never turns past 38 degrees, so the drawing is never on view (stills of
+     every pose with and without it differ by at most 8 edge pixels,
+     2026-11-20), yet Chrome kept it as a phone-sized picture at close-up
+     size, about 60 MB, and that helped run its graphics memory out at Replay.
+     Should a later pose show the back, take `display: none` off .back and
+     give the plate its own background again. */
+  .phoneback::before {
+    background: var(--ink);
+  }
+  .back {
+    display: none;
+    --pw: calc(var(--_w) * var(--u));
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    transform: scaleX(-1);
+  }
+  .back::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--pw) * 0.0105);
+    border: 3px solid #5a574e;
+    border-radius: calc(var(--pw) * 0.148);
+  }
+  .back__cam {
+    position: absolute;
+    left: calc(var(--pw) * 0.065);
+    top: calc(var(--pw) * 0.065);
+    width: calc(var(--pw) * 0.43);
+    aspect-ratio: 1;
+    border: 3px solid #5a574e;
+    border-radius: calc(var(--pw) * 0.115);
+    background: #2b2924;
+  }
+  .lens {
+    position: absolute;
+    left: 9%;
+    top: 9%;
+    width: 38%;
+    aspect-ratio: 1;
+    border: calc(var(--pw) * 0.012) solid #48453d;
+    border-radius: 50%;
+    background: #0c0c0d;
+  }
+  .lens:nth-child(2) {
+    top: 53%;
+  }
+  .lens:nth-child(3) {
+    left: 53%;
+    top: 31%;
+  }
+  .lens::after {
+    content: '';
+    position: absolute;
+    inset: 24%;
+    border-radius: 50%;
+    background: #2b2d44;
+  }
+  .back__flash {
+    position: absolute;
+    left: 65%;
+    top: 10%;
+    width: 13%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #d9d3c2;
+  }
+  @media (max-width: 599px) {
+    .scene {
+      --pc: 49.86%;
+      --pd: 919;
+      --zk: 1.3733; /* 184.3 / 134.2 */
+    }
+    .phonebig {
+      --u: calc(3 * 100cqw / var(--mcw, var(--cw)));
+    }
+    .phoneside,
+    .phoneshade {
+      --u1: calc(100cqw / var(--mcw, var(--cw)));
+    }
+  }
+  .is-off {
+    opacity: 0;
+  }
+  .scene :global(.phone) {
+    transition:
+      transform 0.18s var(--ease-out),
+      box-shadow 0.18s var(--ease-out);
+  }
+  .scene:not([data-state='rest']):not([data-state='done']) :global(.phone) {
+    transform: none !important;
+  }
+
+  /* ---------- captions (Figma 545:14368), on the yellow panel ---------- */
+  .slabel {
+    width: max-content;
+    color: #4a3d10;
+    font: 600 max(18px, calc(40 * var(--u))) / 1.1 var(--font-display);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .slabel__line {
+    display: block;
+  }
+  .slabel--r {
+    left: auto;
+    right: calc(var(--rx) * var(--u));
+    text-align: right;
+  }
+  @media (max-width: 599px) {
+    .slabel,
+    .slabel--r {
+      left: 50%;
+      right: auto;
+      font-size: 18px;
+      text-align: left;
+      translate: -50% 0;
+    }
+    .slabel__line {
+      display: inline;
+    }
+  }
+
+  /* ---------- the compare: the same control as the still panel's ---------- */
+  @property --split {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0.5;
+  }
+  .compare {
+    --fx: 274;
+    --fy: 33;
+    --fw: 256;
+    --split: 0.5;
+    --park: 42;
+    --out: max(calc(0 - var(--split)), calc(var(--split) - 1), 0);
+    --sx: calc((var(--fx) + var(--fw) * (0.0375 + var(--split) * 0.925)) * var(--u));
+    --hy: calc((var(--fy) + var(--fw) * 1.0384 - 26) * var(--u));
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  @media (max-width: 599px) {
+    .compare {
+      --fx: 83;
+      --fy: 30;
+      --fw: 184.3;
+    }
+  }
+  /* The two screens, cut at the handle. Each side is a window (.cmp-before,
+     .cmp-after) with its screen inside (.cmp-in). The window slides with the
+     handle and the screen slides back by the same amount, so the screen never
+     moves and only the window's edge does. Both moves are 3D translates, so
+     Chrome moves two finished pictures and draws nothing new. (The cut used to
+     be a clip-path that followed --split: Chrome then redrew both screens,
+     three times the phone's size, on every frame of the wipe, about 600 tiles a
+     second each. That ran its graphics memory out at the start of a run, at the
+     end and at Replay, and whole pieces of the cover went missing for a frame.)
+     No will-change here: it would pin the screens to one drawing size and
+     soften the rest frame. */
+  /* The windows reach 8 px past the screen on every side, so the only edge that
+     ever cuts the screen is the handle's (and the far side too, while the handle
+     is parked past it): no edge sits on the screen's own edge, where Chrome's
+     smoothing let what is behind show through as a hairline down the left. */
+  .cmp-before,
+  .cmp-after {
+    position: absolute;
+    inset: -8px;
+  }
+  .cmp-in {
+    position: absolute;
+    inset: 8px;
+  }
+  /* the previous screen: seen from the left as far as the handle. Where the
+     redesign covers it, it is not drawn at all. */
+  .cmp-before {
+    overflow: clip;
+    transform: translate3d(min(0px, calc((var(--split) - 1) * (100% - 16px) - 8px)), 0, 0);
+  }
+  .cmp-before > .cmp-in {
+    transform: translate3d(max(0px, calc((1 - var(--split)) * 100% + 8px)), 0, 0);
+  }
+  /* the redesign, over it: seen from the handle to the right. Its clip-path
+     never changes; it is there because a clip-path makes the window the glass
+     bar's backdrop root, so the blur sees the redesign only. */
+  .cmp-after {
+    clip-path: inset(0);
+    transform: translate3d(max(0px, calc(var(--split) * (100% - 16px) + 8px)), 0, 0);
+  }
+  .cmp-after > .cmp-in {
+    transform: translate3d(min(0px, calc(var(--split) * -100% - 8px)), 0, 0);
+  }
+  /* what is behind both, should any edge pixel still show through: the app's
+     own navy (the screen as served is white, for the other covers) */
+  .phonebig :global(.phone__screen) {
+    background: linear-gradient(180deg, #151533 0%, #2c2c84 66.4%);
+  }
+  .cmpui,
+  .cmplbl,
+  .cmpside {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .compare__range {
+    position: absolute;
+    left: calc((var(--fx) + var(--fw) * 0.0375 - var(--park)) * var(--u));
+    top: calc(var(--fy) * var(--u));
+    width: calc((var(--fw) * 0.925 + var(--park) * 2) * var(--u));
+    height: calc(var(--fw) * 2.0768 * var(--u));
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .compare__range::-webkit-slider-thumb {
+    width: 2px;
+    height: 100vh;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .compare__range::-moz-range-thumb {
+    width: 2px;
+    height: 100vh;
+    border: 0;
+  }
+  .compare__hit {
+    position: absolute;
+    left: calc((var(--fx) + var(--fw) * 0.0375 - var(--park) - 32) * var(--u));
+    top: calc(var(--fy) * var(--u));
+    z-index: 5;
+    width: calc((var(--fw) * 0.925 + var(--park) * 2 + 64) * var(--u));
+    height: calc(var(--fw) * 2.0768 * var(--u));
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .scene:not([data-state='rest']):not([data-state='done']) .compare__hit {
+    pointer-events: none;
+  }
+  .compare__divider {
+    position: absolute;
+    left: calc(var(--sx) - 1.5 * var(--u));
+    top: calc((var(--fy) - 16) * var(--u));
+    width: calc(3 * var(--u));
+    height: calc((var(--fw) * 2.0768 + 32) * var(--u));
+    border-radius: 2px;
+    background: var(--ink);
+    scale: 1 clamp(0, calc(1 - var(--out) * 6.5), 1);
+  }
+  .compare.is-snapping {
+    transition: --split 0.28s var(--ease-out);
+  }
+  .compare__handle {
+    position: absolute;
+    left: calc(var(--sx) - 26 * var(--u));
+    top: var(--hy);
+    display: grid;
+    place-items: center;
+    width: calc(52 * var(--u));
+    height: calc(52 * var(--u));
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    background: var(--card);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .compare__handle svg {
+    width: 46%;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+  .compare:has(.compare__range:focus-visible) .compare__handle {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+  }
+  .compare__hint {
+    position: absolute;
+    left: calc(var(--sx) + 78 * var(--u));
+    top: calc(var(--hy) + 58 * var(--u));
+    height: calc(36 * var(--u));
+    padding: 0 calc(16 * var(--u));
+    font-size: max(11px, calc(15 * var(--u)));
+    rotate: 4deg;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  @media (max-width: 599px) {
+    .compare__hint {
+      /* 7, not 15: Poppins sets the sticker wider, and at 15 its end crossed
+         the panel's right edge by 3px */
+      left: calc(var(--sx) + 7 * var(--u));
+      top: calc(var(--hy) + 78 * var(--u));
+    }
+  }
+  .compare.is-touched .compare__hint {
+    opacity: 0;
+    transition: opacity 0.2s linear;
+  }
+  /* With a mouse the page-wide "you" cursor is the visitor's pointer, so this
+     one is only the touch hint: it sits by the handle until the first drag. */
+  .compare__cursor {
+    position: absolute;
+    left: calc(var(--sx) + 12 * var(--u));
+    top: calc(var(--hy) + 36 * var(--u));
+    z-index: 6;
+    pointer-events: none;
+    transition: opacity 0.2s linear;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .compare__cursor {
+      display: none;
+    }
+  }
+  .compare__cursor svg {
+    width: calc(15 * var(--u));
+    fill: var(--green);
+    stroke: #fff;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+  .compare__cursor b {
+    position: absolute;
+    left: calc(14 * var(--u));
+    top: calc(18 * var(--u));
+    padding: calc(2 * var(--u)) calc(8 * var(--u));
+    border-radius: 999px;
+    background: var(--green);
+    color: #fff;
+    font: 500 max(10px, calc(12 * var(--u))) / 1.25 var(--font-body);
+  }
+  @media (hover: none), (pointer: coarse) {
+    .compare.is-touched .compare__cursor {
+      opacity: 0;
+    }
+  }
+  /* the labels, as on the still panel */
+  .chip {
+    width: auto;
+    padding: calc(5 * var(--u)) calc(11 * var(--u));
+    border-radius: calc(6 * var(--u));
+    background: #fff;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .chip--after {
+    background: var(--green);
+    color: #fff;
+  }
+  .cap {
+    margin: 0;
+    color: #4a3d10;
+    font: 400 max(11px, calc(14 * var(--u))) / 1.43 var(--font-body);
+  }
+  .cap--left {
+    text-align: right;
+  }
+  @media (max-width: 599px) {
+    .cap {
+      display: none;
+    }
+  }
+  .compare.is-touched .side--before,
+  .compare.is-touched .side--after {
+    transition: opacity 0.25s linear;
+  }
+  .compare.shows-after .side--before,
+  .compare.shows-before .side--after {
+    opacity: 0.35;
+  }
+  /* Replay: bottom right of the panel, once the scene has played */
+  .replay {
+    position: absolute;
+    right: calc(20 * var(--u));
+    bottom: calc(20 * var(--u));
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: max(28px, calc(32 * var(--u)));
+    padding: 0 max(10px, calc(12 * var(--u))) 0 max(8px, calc(10 * var(--u)));
+    border: 0;
+    border-radius: 999px;
+    background: rgb(74 61 16 / 0.5);
+    color: var(--card);
+    font: 500 max(12px, calc(13 * var(--u))) / 1 var(--font-body);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.3s linear,
+      background-color 0.18s var(--ease-out);
+  }
+  .replay svg {
+    width: max(12px, calc(14 * var(--u)));
+    height: max(12px, calc(14 * var(--u)));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .scene[data-state='done'] .replay {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .replay:hover {
+    background: rgb(74 61 16 / 0.75);
+  }
+  .replay:focus-visible {
+    outline: 2px solid var(--card);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .replay {
+      display: none;
+    }
+  }
+</style>

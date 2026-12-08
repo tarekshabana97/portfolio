@@ -1,0 +1,962 @@
+---
+// The checkout on the animated cover, built as live markup at the app's own
+// size (390 x 844) and scaled to the phone, so every crop is sharp and every
+// part can move on its own. As served it is the shipped redesign (collapsed
+// summary, one payment method row, the method sheet closed).
+// checkout-scene.ts puts the pieces marked data-k into the current checkout
+// and plays them back into this state.
+//
+// Built from the Checkout Screen Figma file (Enkc0myVYAEwygJUjvG4Oh): the
+// current screen 2034:38835, the collapsed summary 2007:7960 and the method
+// sheet 2002:2738. The order (a Vodafone recharge) and the saved Mastercard
+// are the same before and after.
+import '@fontsource-variable/raleway';
+import raleway from '@fontsource-variable/raleway/files/raleway-latin-wght-normal.woff2?url';
+import statusRaw from '../../assets/checkout-scene/status.svg?raw';
+import supportRaw from '../../assets/checkout-scene/support.svg?raw';
+import infoRaw from '../../assets/checkout-scene/info.svg?raw';
+import leafRaw from '../../assets/checkout-scene/leaf.svg?raw';
+import heartRaw from '../../assets/checkout-scene/heart.svg?raw';
+import mcRaw from '../../assets/checkout-scene/mc.svg?raw';
+import walletRaw from '../../assets/checkout-scene/wallet.svg?raw';
+import chevSmallRaw from '../../assets/checkout-scene/chevSmall.svg?raw';
+import chevRaw from '../../assets/checkout-scene/chev.svg?raw';
+import visaRaw from '../../assets/checkout-scene/visa.svg?raw';
+import fawry from '../../assets/checkout-scene/fawry.svg?url';
+import vodafone from '../../assets/checkout-scene/vodafone.png';
+import instapay from '../../assets/checkout-scene/instapay.png';
+import applepay from '../../assets/checkout-scene/applepay.png';
+import valu from '../../assets/checkout-scene/valu.png';
+
+interface Props {
+  alt: string;
+  /** 'before': the checkout as it was, drawn by CSS alone (.ui--before) and
+   *  with no data-k pieces, for the left side of the cover's compare */
+  look?: 'before' | 'after';
+}
+const { alt, look = 'after' } = Astro.props;
+
+const details = [
+  ['Provider', 'Vodafone'],
+  ['Mobile number', '01093403465'],
+  ['Amount', '80.50 EGP'],
+  ['Service fees', '34.34'],
+];
+// the methods the current dropdown would have to take in
+const added = [
+  { k: 'n1', src: instapay.src, label: 'InstaPay' },
+  { k: 'n2', src: applepay.src, label: 'Apple Pay' },
+  { k: 'n3', src: valu.src, label: 'Valu' },
+];
+---
+
+<link rel="preload" as="font" type="font/woff2" href={raleway} crossorigin />
+<div class:list={['ui', { 'ui--before': look === 'before' }]} role="img" aria-label={alt} data-still={look === 'before' ? '' : undefined}>
+  <div class="ui__in">
+    <div class="view">
+      <div class="scroll" data-k="scroll">
+        <div class="pad" data-k="pad"></div>
+
+        <section class="sum" data-k="sum">
+          <div class="sum__head" data-k="sumHead">
+            <img src={vodafone.src} alt="" width="54" height="54" />
+            <div>
+              <b>Recharge</b>
+              <span>+201093403465</span>
+            </div>
+          </div>
+          <div class="sum__rows" data-k="sumRows">
+            {
+              details.map(([a, b]) => (
+                <p>
+                  <span>{a}</span>
+                  <span>{b}</span>
+                </p>
+              ))
+            }
+          </div>
+          <div class="sum__total" data-k="sumTotal">
+            <span class="sum__label">
+              Total Amount<span class="clipw" data-k="due">&nbsp;Due</span>
+            </span>
+            <span class="sum__amt">
+              <b data-k="amt">115</b>
+              <small>EGP</small>
+            </span>
+            <span class="sum__chev" data-k="sumChev" set:html={chevRaw} />
+          </div>
+        </section>
+
+        <section class="offers">
+          <h4>Available offers (3)</h4>
+          <div class="offers__row">
+            {
+              ['Mastercard', 'InstaPay'].map((name, k) => (
+                <div class="offer">
+                  {k === 0 ? <i class="ic ic--16" set:html={mcRaw} /> : <img class="ic ic--16" src={instapay.src} alt="" />}
+                  <p>
+                    <span>
+                      Pay with <b>{name}</b> to
+                    </span>
+                    <span>
+                      get <b>10% off</b>, up-to 30 EGP <i class="ic ic--info" set:html={infoRaw} />
+                    </span>
+                  </p>
+                  <em>Apply</em>
+                </div>
+              ))
+            }
+          </div>
+        </section>
+
+        <section class="donate">
+          <p>
+            <span>
+              <b>Add 5 EGP</b> to aid Gaza with the
+            </span>
+            <span class="donate__bank">
+              Egyptian Food Bank <i class="ic ic--16" set:html={leafRaw} />
+              <i class="ic ic--16 ic--grey" set:html={infoRaw} />
+            </span>
+          </p>
+          <span class="toggle">
+            <i class="toggle__knob"></i>
+            <i class="toggle__heart" set:html={heartRaw}></i>
+          </span>
+        </section>
+
+        <section class="pm">
+          <h4>
+            Payment method<span class="clipw" data-k="plural">s</span>
+          </h4>
+          <div class="dd">
+            <div class="row0" data-k="row0">
+              <div class="row0__old" data-k="rowOld">
+                <i class="ic ic--mc" set:html={mcRaw} />
+                <span>**** **** ****&nbsp; 1234</span>
+                <i class="row0__chev" data-k="ddChev" set:html={chevSmallRaw} />
+              </div>
+              <div class="row0__new" data-k="rowNew">
+                <div class="row0__m">
+                  <i class="ic ic--27" set:html={mcRaw} />
+                  <span>Card ****1234</span>
+                </div>
+                <em>Add/change</em>
+              </div>
+              <i class="row0__press" data-k="pressRow"></i>
+            </div>
+            <div class="dd__list" data-k="ddList">
+              <div class="dd__in">
+              <div class="opt opt--sel">
+                <i class="ic ic--mc" set:html={mcRaw} />
+                <span>**** **** ****&nbsp; 1234</span>
+              </div>
+              <div class="opt">
+                <i class="ic ic--wallet" set:html={walletRaw} />
+                <span>01000920402</span>
+              </div>
+              {
+                added.map((m) => (
+                  <div class="opt opt--new" data-k={m.k}>
+                    <img class="ic ic--logo" src={m.src} alt="" />
+                    <span>{m.label}</span>
+                  </div>
+                ))
+              }
+              <div class="opt opt--add opt--na">
+                <i class="plus"></i>
+                <span>New card (Not available)</span>
+              </div>
+              <div class="opt opt--add">
+                <i class="plus"></i>
+                <span>New wallet</span>
+              </div>
+              </div>
+            </div>
+          </div>
+          <div class="flash">
+            <i class="flash__box"></i>
+            <span>Use Flash rewards</span>
+            <span class="flash__left">20 EGP available</span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div class="paybtn">
+        <span>Pay 115 <small>EGP</small></span>
+      </div>
+    </div>
+
+    <header class="hdr">
+      <div class="hdr__status" set:html={statusRaw} />
+      <svg class="hdr__back" viewBox="0 0 10 18" fill="none"
+        ><path d="M9 1 1 9l8 8" stroke="#2C2C84" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg
+      >
+      <b>Confirm payment</b>
+      <i class="hdr__support" set:html={supportRaw} />
+    </header>
+
+    <i class="scrim" data-k="scrim"></i>
+    <div class="sheet" data-k="sheetBox">
+      <i class="sheet__handle"></i>
+      <i class="sheet__close"></i>
+      <h3>Select payment method</h3>
+      <div class="sheet__group arrive" data-k="it1">
+        <h5>Saved</h5>
+        <div class="m m--on">
+          <i class="ic ic--27" set:html={mcRaw} />
+          <span>Card ****1234</span>
+          <i class="radio"><i></i></i>
+          <i class="m__press" data-k="pressCard"></i>
+        </div>
+      </div>
+      <div class="m arrive" data-k="it2">
+        <i class="ic ic--27" set:html={visaRaw} />
+        <span>Test card ****5678</span>
+        <i class="radio"></i>
+      </div>
+      <div class="m arrive" data-k="it3">
+        <img class="ic ic--fawry" src={fawry} alt="" />
+        <span>01000920402</span>
+        <i class="radio"></i>
+      </div>
+      <div class="m m--add arrive" data-k="it4">
+        <i class="plus plus--lg"></i>
+        <span>New card</span>
+        <i class="radio"></i>
+      </div>
+      <div class="m m--add arrive" data-k="it5">
+        <i class="plus plus--lg"></i>
+        <span>New digital wallet</span>
+        <i class="radio"></i>
+      </div>
+      <div class="sheet__group sheet__group--other arrive" data-k="it6">
+        <h5>Other</h5>
+        <div class="m">
+          <img class="ic ic--logo27" src={instapay.src} alt="" />
+          <span>InstaPay</span>
+          <i class="radio"><i></i></i>
+        </div>
+      </div>
+      <div class="m arrive" data-k="it7">
+        <img class="ic ic--logo27" src={applepay.src} alt="" />
+        <span>Apple Pay</span>
+        <i class="radio"></i>
+      </div>
+      <div class="m arrive" data-k="it8">
+        <img class="ic ic--logo27" src={valu.src} alt="" />
+        <span>Valu</span>
+        <i class="radio"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* The screen at 390 x 844, scaled to whatever width the phone has. tan(atan2())
+     turns the ratio of two lengths into the plain number scale() needs. */
+  .ui {
+    position: absolute;
+    inset: 0;
+    container-type: inline-size;
+    overflow: hidden;
+    background: #fff;
+  }
+  .ui__in {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 390px;
+    height: 844px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    transform: scale(tan(atan2(100cqw, 390px)));
+    background: #fff;
+    color: #434547;
+    font: 500 14px/20px 'Raleway Variable', var(--font-body), sans-serif;
+    font-variant-numeric: lining-nums;
+    text-align: left;
+    letter-spacing: 0;
+  }
+  .ui__in :global(*) {
+    box-sizing: border-box;
+  }
+  .ui :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ui img {
+    position: static;
+    flex: none;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    object-position: center;
+  }
+  p,
+  h3,
+  h4,
+  h5 {
+    margin: 0;
+  }
+  b {
+    font-weight: 600;
+  }
+  i,
+  em {
+    font-style: normal;
+  }
+  i {
+    display: block;
+    flex: none;
+  }
+  h4 {
+    height: 27px;
+    margin-bottom: 4px;
+    color: #2c2c84;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 27px;
+    white-space: nowrap;
+  }
+  /* a word that leaves by closing up, not by fading */
+  .clipw {
+    display: inline-block;
+    overflow: hidden;
+    max-width: 0;
+    vertical-align: top;
+    white-space: pre;
+  }
+  .ic--16 {
+    width: 16px;
+    height: 16px;
+  }
+  .ic--27 {
+    width: 27px;
+    height: 27px;
+  }
+  .ic--27 :global(svg) {
+    width: 24px;
+    height: 14px;
+    margin: 6.5px 1.5px;
+  }
+  .sheet .ic--27 :global(svg[viewBox='0 0 27 27']) {
+    width: 27px;
+    height: 27px;
+    margin: 0;
+  }
+  .ic--mc {
+    width: 24px;
+    height: 14px;
+  }
+  .ic--wallet {
+    width: 18px;
+    height: 19px;
+    margin: 0 3px;
+  }
+  .ui img.ic--logo {
+    width: 24px;
+    height: 16px;
+  }
+  .ui img.ic--logo27 {
+    width: 27px;
+    height: 27px;
+  }
+  .ui img.ic--fawry {
+    width: 27px;
+    height: 21px;
+  }
+  .ic--info {
+    display: inline-block;
+    width: 13.33px;
+    height: 13.33px;
+    vertical-align: -2px;
+  }
+  .ic--grey {
+    color: #434547;
+  }
+  .plus {
+    position: relative;
+    width: 10px;
+    height: 10px;
+  }
+  .plus::before,
+  .plus::after {
+    content: '';
+    position: absolute;
+    inset: 4px 0;
+    border-radius: 1px;
+    background: #2c2c84;
+  }
+  .plus::after {
+    inset: 0 4px;
+  }
+  .plus--lg {
+    width: 14px;
+    height: 14px;
+    margin: 0 5px;
+  }
+  .plus--lg::before {
+    inset: 6px 0;
+    background: #4a4ac6;
+  }
+  .plus--lg::after {
+    inset: 0 6px;
+    background: #4a4ac6;
+  }
+
+  /* ---------- header ---------- */
+  .hdr {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 88px;
+    background: #fff;
+  }
+  .hdr__status {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 46px;
+  }
+  .hdr__back {
+    position: absolute;
+    left: 20px;
+    top: 50px;
+    width: 10px !important;
+    height: 18px !important;
+  }
+  .hdr b {
+    position: absolute;
+    inset: 48px 0 auto;
+    color: #2c2c84;
+    font-size: 18px;
+    line-height: 21px;
+    text-align: center;
+  }
+  .hdr__support {
+    position: absolute;
+    left: 346px;
+    top: 49px;
+    width: 24px;
+    height: 20px;
+  }
+
+  /* ---------- the page: a window between the header and the Pay bar ---------- */
+  .view {
+    position: absolute;
+    inset: 88px 0 95px;
+    overflow: hidden;
+  }
+  .scroll {
+    padding: 0 20px 16px;
+  }
+  .pad {
+    height: 8px;
+  }
+
+  /* order summary: a grey card whose details stay folded behind the total */
+  .sum {
+    padding-bottom: 2px;
+    border-radius: 16px;
+    background: #f5f5f5;
+    box-shadow: inset 0 0 0 2px #f5f5f5;
+  }
+  .sum__head {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    height: 96px;
+    margin: 0 20px;
+    padding-top: 2px;
+    border-bottom: 1px solid #dbdada;
+  }
+  .ui .sum__head img {
+    width: 54px;
+    height: 54px;
+  }
+  .sum__head div {
+    display: grid;
+    gap: 5px;
+    color: #2c2c84;
+  }
+  .sum__head b {
+    font-size: 16px;
+    line-height: 19px;
+  }
+  .sum__head span {
+    line-height: 22px;
+  }
+  .sum__rows {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    height: 0;
+    margin: 0 20px;
+    overflow: hidden;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .sum__rows p {
+    display: flex;
+    justify-content: space-between;
+  }
+  .sum__rows p:first-child {
+    margin-top: 20px;
+  }
+  .sum__total {
+    display: flex;
+    align-items: center;
+    height: 52px;
+    margin: 0 20px;
+    border-top: 1px solid transparent;
+    color: #2c2c84;
+  }
+  .sum__label {
+    flex: 1;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 22px;
+    white-space: nowrap;
+  }
+  .sum__amt {
+    white-space: nowrap;
+  }
+  .sum__amt b {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 28px;
+  }
+  .sum__amt small {
+    margin-left: 4px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .sum__chev {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    width: 24px;
+    height: 9px;
+    overflow: hidden;
+  }
+  .sum__chev :global(svg) {
+    flex: none;
+    width: 16px;
+    height: 9px;
+    rotate: 180deg;
+  }
+
+  /* offers */
+  .offers {
+    margin-top: 20px;
+  }
+  .offers__row {
+    display: flex;
+    gap: 16px;
+  }
+  .offer {
+    position: relative;
+    flex: none;
+    width: 324px;
+    height: 64px;
+    border: 2px solid #f3f2f2;
+    border-radius: 12px;
+    background: #fff;
+  }
+  .offer > .ic {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+  }
+  .offer p {
+    position: absolute;
+    left: 10px;
+    top: 8px;
+    display: grid;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .offer p span:first-child {
+    padding-left: 20px;
+  }
+  .offer em {
+    position: absolute;
+    left: 222px;
+    top: 8.5px;
+    width: 90px;
+    height: 43px;
+    border-radius: 12px;
+    background: rgb(203 241 94 / 0.8);
+    color: #2c2c84;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 43px;
+    text-align: center;
+  }
+
+  /* donation */
+  .donate {
+    position: relative;
+    height: 72px;
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 16px;
+    background: rgb(205 230 246 / 0.5);
+  }
+  .donate p {
+    display: grid;
+    white-space: nowrap;
+  }
+  .donate__bank {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-left: 4px;
+    color: #036635;
+    font-weight: 600;
+  }
+  .donate__bank .ic:last-child {
+    margin-left: 4px;
+  }
+  .toggle {
+    position: absolute;
+    left: 292px;
+    top: 23px;
+    width: 42px;
+    height: 26px;
+    border-radius: 100px;
+    background: #fff;
+  }
+  .toggle__knob {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #cde6f6;
+  }
+  .toggle__heart {
+    position: absolute;
+    left: 5px;
+    top: 6px;
+    width: 16px;
+    height: 14px;
+  }
+
+  /* payment method: one row, and (in the current checkout) the list under it */
+  .pm {
+    margin-top: 20px;
+  }
+  .dd {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #fff;
+  }
+  .dd::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid #f3f2f2;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .row0 {
+    position: relative;
+    height: 56px;
+    overflow: hidden;
+  }
+  .row0__old,
+  .row0__new {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    color: #2c2c84;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  /* the current row waits above the redesigned one and slides into its place */
+  .row0__old {
+    gap: 5px;
+    padding: 0 26px 0 20px;
+    transform: translateY(-100%);
+  }
+  .row0__old span {
+    flex: 1;
+  }
+  .row0__chev {
+    width: 10px;
+    height: 6px;
+    rotate: -90deg;
+  }
+  .row0__new {
+    justify-content: flex-end;
+    padding: 0 12px;
+    font-size: 16px;
+  }
+  .row0__m {
+    position: absolute;
+    inset: 0 auto 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .row0__new em {
+    color: #4a4ac6;
+    font-size: 14px;
+  }
+  .row0__press {
+    position: absolute;
+    inset: 0;
+    background: rgb(44 44 132 / 0.1);
+    opacity: 0;
+  }
+  .dd__list {
+    height: 0;
+    overflow: hidden;
+  }
+  /* The rows sit on a layer of their own. Without it Chrome paints only what
+     shows in the first sliver of the opening list (the row backgrounds) and,
+     because the camera above is animating, never paints the text and icons. */
+  .dd__in {
+    will-change: transform;
+  }
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 48px;
+    padding: 0 20px;
+    overflow: hidden;
+    color: #707070;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .opt--sel {
+    background: #d7ebf8;
+    color: #2c2c84;
+  }
+  .opt--new {
+    height: 0;
+  }
+  .opt--add {
+    gap: 4px;
+    color: #2c2c84;
+    font-size: 16px;
+  }
+  .opt--na {
+    opacity: 0.32;
+  }
+  .flash {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 36px;
+    overflow: hidden;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  .flash__box {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #2c2c84;
+    border-radius: 5px;
+  }
+  .flash__left {
+    margin-left: auto;
+    color: #7fcb04;
+  }
+
+  /* the Pay bar */
+  .foot {
+    position: absolute;
+    inset: auto 0 0;
+    height: 95px;
+    padding: 12px 20px 0;
+    background: #fff;
+  }
+  .paybtn {
+    position: relative;
+    overflow: hidden;
+    height: 51px;
+    border-radius: 14px;
+    background: #2c2c84;
+    color: #fff;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 51px;
+    text-align: center;
+  }
+  .paybtn span {
+    position: absolute;
+    inset: 0;
+  }
+  .paybtn small {
+    font-size: 14px;
+  }
+
+  /* ---------- the payment method sheet ---------- */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: rgb(17 17 26 / 0.6);
+    opacity: 0;
+  }
+  .sheet {
+    position: absolute;
+    inset: 138px 0 0;
+    padding: 114px 28px 0;
+    border-radius: 24px 24px 0 0;
+    background: #fff;
+    transform: translateY(100%);
+  }
+  .sheet__handle {
+    position: absolute;
+    left: 155px;
+    top: 29px;
+    width: 80px;
+    height: 6px;
+    border-radius: 10px;
+    background: #dbdada;
+  }
+  .sheet__close {
+    position: absolute;
+    left: 338px;
+    top: 20px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background:
+      linear-gradient(45deg, transparent 46%, #8a8a8a 46% 54%, transparent 54%) center / 9px 9px no-repeat,
+      linear-gradient(-45deg, transparent 46%, #8a8a8a 46% 54%, transparent 54%) center / 9px 9px no-repeat,
+      #f5f5f5;
+  }
+  .sheet h3 {
+    position: absolute;
+    left: 28px;
+    top: 68px;
+    color: #2c2c84;
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 30px;
+  }
+  .sheet h5 {
+    height: 22px;
+    margin-bottom: 4px;
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .sheet__group--other {
+    margin-top: 12px;
+  }
+  .m {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 55px;
+    margin-bottom: 8px;
+    padding: 0 20px;
+    border: 1px solid #dbdada;
+    border-radius: 16px;
+    background: #fff;
+    white-space: nowrap;
+  }
+  .m span {
+    flex: 1;
+  }
+  .m {
+    position: relative;
+  }
+  .m__press {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: rgb(44 44 132 / 0.1);
+    opacity: 0;
+  }
+  .m--add {
+    gap: 8px;
+  }
+  /* The methods arrive one by one (opacity and a small rise) while the phone
+     lies back and the camera travels. Each sits on a layer of its own from the
+     first paint, so Chrome rasters it before it is revealed and then only
+     changes the layer's opacity and position. Animated as plain content of the
+     sheet, two rows stayed blank in Tarek's Chrome (GPU drawing), as the
+     dropdown rows did before .dd__in got the same treatment. */
+  .arrive {
+    will-change: transform, opacity;
+  }
+  .m--on {
+    border-color: transparent;
+    background: rgb(205 230 246 / 0.8);
+    color: #2c2c84;
+    font-weight: 600;
+  }
+  .radio {
+    position: relative;
+    width: 19px;
+    height: 19px;
+    border: 2px solid #c9c9c9;
+    border-radius: 50%;
+  }
+  .m--on .radio {
+    border-color: #2c2c84;
+  }
+  .radio i {
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: #2c2c84;
+    transform: scale(0);
+  }
+  .m--on .radio i {
+    transform: scale(1);
+  }
+
+  /* ---------- the checkout as it was (the compare's left side) ----------
+     The values are LOOK.before in checkout-scene.ts: keep the two in step.
+     check-cover.mjs compares them. */
+  .ui--before .pad {
+    height: 16px;
+  }
+  .ui--before .sum {
+    background-color: #ffffff;
+    box-shadow: inset 0 0 0 2px #f3f2f2;
+  }
+  .ui--before .sum__head {
+    border-bottom-color: #f5f5f5;
+  }
+  .ui--before .sum__rows {
+    height: 170px;
+  }
+  .ui--before .sum__total {
+    height: 62px;
+    border-top-color: #f5f5f5;
+  }
+  .ui--before .sum__label .clipw {
+    max-width: 44px;
+  }
+  .ui--before .sum__amt b {
+    font-size: 18px;
+  }
+  .ui--before .sum__chev {
+    width: 0px;
+  }
+  .ui--before h4 .clipw {
+    max-width: 12px;
+  }
+  .ui--before .row0 {
+    height: 48px;
+  }
+  .ui--before .row0__old {
+    transform: translateY(0%);
+  }
+  .ui--before .row0__new {
+    transform: translateY(100%);
+  }
+  .ui--before .arrive {
+    will-change: auto;
+  }
+</style>

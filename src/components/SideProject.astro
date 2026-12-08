@@ -1,0 +1,166 @@
+---
+import type { Status as StatusT } from '../data/site';
+import Status from './Status.astro';
+
+interface Props {
+  project: {
+    frameLabel: string;
+    eyebrow: string;
+    name: string;
+    summary: string;
+    status: StatusT;
+    link?: { label: string; href: string };
+  };
+  tone: 'pale' | 'green';
+}
+const { project, tone } = Astro.props;
+---
+
+<article class="side frame" data-reveal data-live>
+  <span class="frame-label">{project.frameLabel}</span>
+  <div class="side__frame rv-card">
+    <div class="side__card">
+      <header class="side__head">
+        <p class="eyebrow">{project.eyebrow}</p>
+        <h3 class="side__name">{project.name}</h3>
+        <p class="side__sum">{project.summary}</p>
+        {
+          project.link && (
+            <a class="side__link" href={project.link.href} target="_blank" rel="noopener">
+              <span class="side__link-label">{project.link.label}</span> <span aria-hidden="true">↗</span>
+            </a>
+          )
+        }
+        <Status status={project.status} />
+      </header>
+      <div class={`panel panel--${tone} stage`}>
+        <slot />
+      </div>
+    </div>
+    <span class="selbox" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </div>
+</article>
+
+<style>
+  /* Side by side, the two cards keep the same height when only one header has
+     a link: the shorter header grows, so both panels start at the same line. */
+  .side {
+    display: flex;
+    flex-direction: column;
+  }
+  .side__frame {
+    position: relative;
+    display: flex;
+    flex: 1;
+  }
+  .side__card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--card);
+  }
+  .side__head {
+    position: relative;
+    min-height: 139px;
+    padding: 29px 32px 22px 31px;
+  }
+  .side__name {
+    margin-top: 6px;
+    font: 600 28px/34px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .side__head {
+    flex: 1;
+  }
+  .side__card > .panel {
+    flex: none;
+  }
+  .side__sum {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 22px;
+  }
+  /* The type of the LinkedIn link in the contact band, but always underlined
+     (Tarek, 2026-11-25): in a card's header it has to read as a link at a
+     glance. The words carry the line, the arrow does not; on hover the line
+     thickens. */
+  .side__link {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 17px;
+    text-decoration: none;
+  }
+  .side__link-label {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .side__link:hover .side__link-label {
+    text-decoration-thickness: 2px;
+  }
+  /* "Coming soon" is louder than the case-study status pills: a solid green
+     sticker with a yellow dot, tilted a little, with the same hard shadow as
+     the mood chips, so it reads as a tag and not as the yellow buttons. */
+  .side__head :global(.status) {
+    position: absolute;
+    right: 31px;
+    top: 27px;
+    height: 34px;
+    gap: 8px;
+    padding: 0 16px 0 14px;
+    border: 1.5px solid var(--ink);
+    background: var(--green);
+    box-shadow: 2px 2px 0 var(--ink);
+    color: #fff;
+    font: 600 15px/1 var(--font-display);
+    rotate: 3deg;
+  }
+  .side__head :global(.status i) {
+    width: 9px;
+    height: 9px;
+    border: none;
+    background: var(--yellow);
+  }
+  /* the dot glows on and off, slowly, while the tile is on screen */
+  .side:global(.is-live) .side__head :global(.status i) {
+    animation: soon-glow 2.4s ease-in-out infinite;
+  }
+  @keyframes soon-glow {
+    0%,
+    100% {
+      opacity: 0.55;
+      box-shadow: 0 0 0 0 rgb(242 201 76 / 0);
+    }
+    50% {
+      opacity: 1;
+      box-shadow:
+        0 0 6px 2px rgb(242 201 76 / 0.75),
+        0 0 14px 4px rgb(242 201 76 / 0.35);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .side:global(.is-live) .side__head :global(.status i) {
+      animation: none;
+    }
+  }
+  @media (max-width: 599px) {
+    .side__head {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-height: 0;
+      padding: 23px 23px 21px;
+    }
+    .side__head :global(.status) {
+      position: static;
+      order: -1;
+      margin-bottom: 16px;
+    }
+  }
+</style>

@@ -1,0 +1,331 @@
+---
+import { Image } from 'astro:assets';
+import Phone from '../Phone.astro';
+import before from '../../assets/screens/insights-before.png';
+import after from '../../assets/screens/insights-after.png';
+import InsightsScene from './InsightsScene.astro';
+import { panelCopy } from '../../data/site';
+
+interface Props {
+  vt?: string;
+  eager?: boolean;
+  /** the animated scene (InsightsScene.astro): the cover on the landing page and the case-study hero */
+  scene?: boolean;
+  /** on the cover: the case-study path whose hero carries the run on (cover-scene.ts) */
+  handoff?: string;
+}
+// The still panel below (the two screenshots) is no longer shown on either page;
+// it is kept here until Tarek decides where it goes.
+const { vt, eager, scene, handoff } = Astro.props;
+const c = panelCopy.insights;
+const loading = eager ? 'eager' : 'lazy';
+const name = (k: string) => (vt ? `;--vt:${vt}-${k}` : '');
+---
+
+<!-- One phone, old screen on the left of the divider and the redesign on the right.
+     Dragging is handled in motion.ts on .compare__hit, which reaches past both edges
+     of the screen and under the whole handle, so the handle can park beside the phone
+     and still be picked up. The invisible range input is for the keyboard. -->
+{scene && <InsightsScene vt={vt} handoff={handoff} />}
+{!scene && (
+<div class="canvas compare" style="--cw:804;--ch:600;--mcw:350;--mch:444">
+  <span
+    class:list={['at chip chip--before side--before pt-12 rv-pop', { vt }]}
+    style={`--x:184;--y:105;--mx:14;--my:44;--d:420ms${name('b1')}`}>{c.before}</span
+  >
+  <p class:list={['at cap cap--left side--before rv-fade', { vt }]} style={`--x:74;--y:143;--w:180;--d:520ms${name('b2')}`}>
+    {c.beforeCaption}
+  </p>
+  <span
+    class:list={['at chip chip--after side--after pt-12 rv-pop', { vt }]}
+    style={`--x:568;--y:105;--mx:285;--my:44;--d:500ms${name('a1')}`}>{c.after}</span
+  >
+  <p class:list={['at cap side--after rv-fade', { vt }]} style={`--x:568;--y:143;--w:180;--d:600ms${name('a2')}`}>
+    {c.afterCaption}
+  </p>
+
+  <Phone pos="--w:256" sh={0.03125} delay={120} vt={vt && `${vt}-a`} class="compare__phone">
+    <Image
+      src={before}
+      alt="The previous Insights screen: a monthly total and a bar chart"
+      widths={[240, 480, before.width]}
+      sizes="(max-width: 599px) 50vw, 240px"
+      loading={loading}
+    />
+    <Image
+      class="compare__after"
+      src={after}
+      alt="The redesigned Insights screen: spending trend and a list of expenses"
+      widths={[240, 480, after.width]}
+      sizes="(max-width: 599px) 50vw, 240px"
+      loading={loading}
+    />
+  </Phone>
+  <span class="compare__hit" aria-hidden="true"></span>
+  <input
+    class="compare__range"
+    type="range"
+    min="0"
+    max="1000"
+    value="500"
+    aria-label="Compare the previous and redesigned Insights screens"
+  />
+
+  <span class:list={['compare__divider rv-fade', { vt }]} style={`--d:380ms${name('d')}`} aria-hidden="true"></span>
+  <span class:list={['compare__handle rv-pop', { vt }]} style={`--d:460ms${name('h')}`} aria-hidden="true">
+    <svg viewBox="0 0 24 14"><path d="M7 0 0 7l7 7M17 0l7 7-7 7"></path></svg>
+  </span>
+  <span class="compare__cursor" aria-hidden="true">
+    <svg viewBox="-1 -1 15 22"
+      ><path d="M0 0v16.5l4.4-3.9 3.2 7 2.8-1.2-3.1-6.8H13z"></path></svg
+    >
+    <b>{c.cursor}</b>
+  </span>
+  <span class:list={['compare__hint sticker rv-pop', { vt }]} style={`--d:980ms${name('t')}`} aria-hidden="true"
+    >{c.hint}</span
+  >
+</div>
+)}
+
+<style>
+  @property --split {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0.5;
+  }
+  .compare {
+    /* phone placement in panel pixels; the 390 frame overrides below */
+    --fx: 274;
+    --fy: 33;
+    --fw: 256;
+    /* 0 to 1 across the screen; below 0 or above 1 the handle is parked outside it */
+    --split: 0.5;
+    /* how far past the screen edge the handle's centre can go, in panel pixels */
+    --park: 42;
+    --out: max(calc(0 - var(--split)), calc(var(--split) - 1), 0);
+    /* x of the divider: phone edge + bezel + share of the screen */
+    --sx: calc((var(--fx) + var(--fw) * (0.0391 + var(--split) * 0.9219)) * var(--u));
+    --hy: calc((var(--fy) + var(--fw) * 1.037 - 26) * var(--u));
+  }
+  @media (max-width: 599px) {
+    .compare {
+      --fx: 83;
+      --fy: 30;
+      --fw: 184.3;
+    }
+  }
+  .compare :global(.compare__phone) {
+    left: calc(var(--fx) * var(--u));
+    top: calc(var(--fy) * var(--u));
+    --_w: var(--fw);
+  }
+  .compare :global(.compare__after) {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 0 0 calc(clamp(0, var(--split), 1) * 100%));
+  }
+  .compare__range {
+    position: absolute;
+    left: calc((var(--fx) + var(--fw) * 0.0391 - var(--park)) * var(--u));
+    top: calc(var(--fy) * var(--u));
+    width: calc((var(--fw) * 0.9219 + var(--park) * 2) * var(--u));
+    height: calc(var(--fw) * 2.074 * var(--u));
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  /* the screen, the parking space on both sides, and half a handle beyond that */
+  .compare__hit {
+    position: absolute;
+    left: calc((var(--fx) + var(--fw) * 0.0391 - var(--park) - 32) * var(--u));
+    top: calc(var(--fy) * var(--u));
+    z-index: 5;
+    width: calc((var(--fw) * 0.9219 + var(--park) * 2 + 64) * var(--u));
+    height: calc(var(--fw) * 2.074 * var(--u));
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .compare {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .compare :global(img) {
+    -webkit-user-drag: none;
+  }
+  .compare__range::-webkit-slider-thumb {
+    width: 2px;
+    height: 100vh;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .compare__range::-moz-range-thumb {
+    width: 2px;
+    height: 100vh;
+    border: 0;
+  }
+  .compare__divider {
+    position: absolute;
+    left: calc(var(--sx) - 1.5 * var(--u));
+    top: calc((var(--fy) - 16) * var(--u));
+    width: calc(3 * var(--u));
+    height: calc((var(--fw) * 2.074 + 32) * var(--u));
+    border-radius: 2px;
+    background: var(--ink);
+    pointer-events: none;
+    /* once it has nothing left to divide, the line draws back into the handle */
+    scale: 1 clamp(0, calc(1 - var(--out) * 6.5), 1);
+  }
+  /* on release near an edge the handle finishes the move by itself */
+  .compare.is-snapping {
+    transition: --split 0.28s var(--ease-out);
+  }
+  .compare__handle {
+    position: absolute;
+    left: calc(var(--sx) - 26 * var(--u));
+    top: var(--hy);
+    display: grid;
+    place-items: center;
+    width: calc(52 * var(--u));
+    height: calc(52 * var(--u));
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    background: var(--card);
+    box-shadow: 3px 3px 0 var(--ink);
+    pointer-events: none;
+    transform-origin: 50% 50%;
+  }
+  .compare__handle svg {
+    width: 46%;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+  /* the range input has focus, the handle shows it */
+  .compare:has(.compare__range:focus-visible) .compare__handle {
+    outline: 2px solid var(--blue);
+    outline-offset: 3px;
+  }
+  .compare__cursor {
+    position: absolute;
+    left: calc(var(--sx) + 12 * var(--u));
+    top: calc(var(--hy) + 36 * var(--u));
+    z-index: 6;
+    pointer-events: none;
+    transition: opacity 0.2s linear;
+  }
+  :global(html.js [data-reveal]:not(.is-in)) .compare__cursor {
+    opacity: 0;
+  }
+  /* With a mouse the page-wide "you" cursor is the visitor's pointer, so this
+     one is only the touch hint: it sits by the handle until the first drag. */
+  @media (hover: hover) and (pointer: fine) {
+    .compare__cursor {
+      display: none;
+    }
+  }
+  .compare__cursor svg {
+    width: calc(15 * var(--u));
+    fill: var(--green);
+    stroke: #fff;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    overflow: visible;
+  }
+  .compare__cursor b {
+    position: absolute;
+    left: calc(14 * var(--u));
+    top: calc(18 * var(--u));
+    padding: calc(2 * var(--u)) calc(8 * var(--u));
+    border-radius: 999px;
+    background: var(--green);
+    color: #fff;
+    font: 500 max(10px, calc(12 * var(--u))) / 1.25 var(--font-body);
+  }
+  .compare__hint {
+    position: absolute;
+    left: calc(var(--sx) + 78 * var(--u));
+    top: calc(var(--hy) + 58 * var(--u));
+    height: calc(36 * var(--u));
+    padding: 0 calc(16 * var(--u));
+    font-size: max(11px, calc(15 * var(--u)));
+    rotate: 4deg;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  @media (max-width: 599px) {
+    .compare__hint {
+      left: calc(var(--sx) + 15 * var(--u));
+      top: calc(var(--hy) + 78 * var(--u));
+    }
+  }
+
+  .chip {
+    width: auto;
+    padding: calc(5 * var(--u)) calc(11 * var(--u));
+    border-radius: calc(6 * var(--u));
+    background: #fff;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .chip--after {
+    background: var(--green);
+    color: #fff;
+  }
+  .cap {
+    color: #4a3d10;
+    font: 400 max(11px, calc(14 * var(--u))) / 1.43 var(--font-body);
+  }
+  .cap--left {
+    text-align: right;
+  }
+  @media (max-width: 599px) {
+    .cap {
+      display: none;
+    }
+  }
+
+  /* On first sight the divider sweeps once, then it belongs to the visitor. */
+  :global(.is-in) .compare:not(.is-touched) {
+    animation: sweep 2.4s cubic-bezier(0.65, 0, 0.35, 1) 1s 1 both;
+  }
+  @keyframes sweep {
+    0% {
+      --split: 0.5;
+    }
+    35% {
+      --split: 0.24;
+    }
+    75% {
+      --split: 0.7;
+    }
+    100% {
+      --split: 0.5;
+    }
+  }
+  /* Parked all the way to one side, the side on show keeps its chip and caption
+     and the other side's fade, as the other design's bars do on Checkout. */
+  .compare.is-touched .side--before,
+  .compare.is-touched .side--after {
+    transition: opacity 0.25s linear;
+  }
+  .compare.shows-after .side--before,
+  .compare.shows-before .side--after {
+    opacity: 0.35;
+  }
+  .compare.is-touched .compare__hint {
+    opacity: 0;
+    transition: opacity 0.2s linear;
+  }
+  @media (hover: none), (pointer: coarse) {
+    .compare.is-touched .compare__cursor {
+      opacity: 0;
+    }
+  }
+</style>

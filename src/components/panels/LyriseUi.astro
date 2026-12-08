@@ -1,0 +1,988 @@
+---
+// The LyRise screen on the animated cover, built as live markup at the app's
+// own size (1440 x 1024) and scaled to the laptop, so every crop is sharp and
+// every part can move on its own. As served it is the redesign's Results
+// screen (Figma W2P9Ril8uISEuknQ7oMu41, 04 Results 252:11252). With
+// look="before" it is the chat-only alpha (layout and chrome measured from its
+// only capture, deck node 358:43837, with names written as Candidate A, B and
+// C), drawn by CSS alone (.ui--before) for the left side of the cover's compare.
+// lyrise-scene.ts puts the pieces marked data-k into the alpha and plays them
+// back into this state, part by part: each paragraph's phrases lift out and
+// travel to the profile's fields, then the rest of the paragraph folds away.
+// Both sides answer the same request with the same three candidates
+// (data/lyrise-cover.ts).
+// Everything here is markup and inline SVG: no image of the screen or of any
+// part of it.
+//
+// Coordinates are the frame's own pixels. Rows are placed inside the list, and
+// everything in a row is placed from the row's top left (the Figma row
+// 252:11294 at 377, 213). data-ph marks a phrase in a paragraph and data-f the
+// field it travels to; lyrise-scene.ts measures both to know the way.
+import '@fontsource-variable/inter';
+import '../../styles/geist.css';
+import geist from '../../assets/fonts/GeistVF.woff?url';
+import * as ic from './lyrise-icons';
+import { candidates, paragraph, request, intro } from '../../data/lyrise-cover';
+
+interface Props {
+  alt: string;
+  look?: 'before' | 'after';
+}
+const { alt, look = 'after' } = Astro.props;
+const before = look === 'before';
+const k = (key: string) => (before ? undefined : key);
+const up = (s: string) => s.toUpperCase();
+
+// the phrase's name in the paragraph -> the field's key and class
+const FLY = { name: 'name', role: 'role', years: 'years', place: 'place', ucLabel: 'ucl', uc: 'uc' } as const;
+// the chip and "+4" sit after the use case, which is shorter for C (Figma 252:11423)
+const CHIP_W = { a: 165, b: 165, c: 141 } as const;
+const sideRows = Array.from({ length: 14 }, (_, i) => 156 + i * 60);
+const footer = [
+  ['© 2023 LyRise AI', 508],
+  ['Homepage', 624],
+  ['License', 704],
+  ['Terms of use', 766],
+  ['Privacy policy', 856],
+] as const;
+---
+
+<link rel="preload" as="font" type="font/woff" href={geist} crossorigin />
+<div class:list={['ui', { 'ui--before': before }]} role="img" aria-label={alt} data-still={before ? '' : undefined}>
+  <div class="ui__in">
+    <div class="area" data-k={k('area')}></div>
+    <div class="ascroll" data-k={k('ascroll')}></div>
+
+    <!-- the alpha's assistant block: name, time, "Thinking..", its icons, the reply's time -->
+    <div class="think" data-k={k('think')}>
+      <span class="think__ava">A</span>
+      <b class="think__who">Assistant <span>12:09 PM</span></b>
+      <p class="think__msg">Thinking..</p>
+      <span class="think__ic" style="left:62px" set:html={ic.aClip} />
+      <span class="think__ic" style="left:100px" set:html={ic.aUp} />
+      <span class="think__ic" style="left:140px" set:html={ic.aDown} />
+      <span class="think__time">12:09 PM</span>
+    </div>
+
+    <!-- the redesign's request bubble: above the top edge on the alpha, where
+         its scroll had left the request -->
+    <div class="req" data-k={k('req')}>{request}</div>
+    <span class="amark" data-k={k('aMark')} set:html={ic.sparkle} />
+    <p class="intro" data-k={k('intro')}>
+      <span class="intro__old" data-k={k('introOld')}>{intro.before}</span>
+      <span class="intro__new" data-k={k('introNew')}>{intro.after}</span>
+    </p>
+
+    <div class="list" data-k={k('list')}>
+      <div class="pnl" data-k={k('pnl')}></div>
+      {
+        candidates.map((c) => {
+          const K = up(c.key);
+          return (
+            <div class={`row row--${c.key}`} data-k={k(`row${K}`)}>
+              {c.key !== 'a' && <i class="row__div" data-k={k(`div${K}`)} />}
+              <p class="para" data-k={k(`para${K}`)}>
+                {paragraph(c).map((part) =>
+                  'fly' in part ? (
+                    <span
+                      class:list={['ph', { 'ph--name': part.fly === 'name' }]}
+                      data-ph={`${c.key}-${FLY[part.fly]}`}
+                      data-k={k(`ph${K}${FLY[part.fly]}`)}
+                    >{part.text}</span>
+                  ) : (
+                    part.text
+                  ),
+                )}
+              </p>
+              <span class="ava" data-k={k(`ava${K}`)} set:html={ic.avatar(c.key, `lya${look}${c.key}`)} />
+              <b class="f f--name" data-f={`${c.key}-name`} data-k={k(`name${K}`)}>{c.name}</b>
+              <span class="f f--role" data-f={`${c.key}-role`} data-k={k(`role${K}`)}>{c.role}</span>
+              <span class="ico ico--brief" data-k={k(`brief${K}`)} set:html={ic.briefcase} />
+              <span class="f f--years" data-f={`${c.key}-years`} data-k={k(`years${K}`)}>{c.years}</span>
+              <span class="ico ico--pin" data-k={k(`pin${K}`)} set:html={ic.pin} />
+              <span class="f f--place" data-f={`${c.key}-place`} data-k={k(`place${K}`)}>{c.place}</span>
+              <span class="mt" data-k={k(`mt${K}`)}>
+                <b>{c.match}%</b>
+                <span>match</span>
+              </span>
+              <span class="bar" data-k={k(`bar${K}`)}>
+                <i class="bar__fill" data-k={k(`fill${K}`)} style={`width:${c.match}%`} />
+              </span>
+              <p class="sum" data-k={k(`sum${K}`)}>
+                {c.summary}
+              </p>
+              <span class="f f--ucl" data-f={`${c.key}-ucl`} data-k={k(`ucl${K}`)}>Relevant use cases</span>
+              <span class="chip" data-k={k(`chip${K}`)} style={`width:${CHIP_W[c.key]}px`} />
+              <span class="f f--uc" data-f={`${c.key}-uc`} data-k={k(`uc${K}`)}><i class="uc0" data-k={k(`ucLow${K}`)}>{c.useCase.charAt(0).toLowerCase()}</i><i class="uc1" data-k={k(`ucCap${K}`)}>{c.useCase.charAt(0)}</i>{c.useCase.slice(1)}</span>
+              <span class="more4" data-k={k(`more${K}`)} style={`left:${136 + CHIP_W[c.key] + 6}px`}>
+                +4
+              </span>
+              <span class="sl" data-k={k(`sl${K}`)}>
+                <span class="sl__ic" set:html={ic.star} />
+                Shortlist
+              </span>
+              <span class="vp" data-k={k(`vp${K}`)}>
+                View profile
+              </span>
+              <span class="bk" data-k={k(`bk${K}`)}>
+                Book interview
+              </span>
+            </div>
+          );
+        })
+      }
+    </div>
+
+    <div class="gen" data-k={k('gen')}>
+      <span class="gen__btn"><span class="gen__ic" set:html={ic.refresh} />Generate new batch</span>
+      <span class="gen__ic2" style="left:653px" set:html={ic.copy} />
+      <span class="gen__ic2" style="left:683px" set:html={ic.thumbUp} />
+      <span class="gen__ic2" style="left:712px" set:html={ic.thumbDown} />
+    </div>
+
+    <div class="dock" data-k={k('dock')}>
+      <div class="dock__box">
+        <span class="dock__ph">Ask about these candidates, or refine the role</span>
+        <span class="dock__attach" set:html={ic.attach} />
+        <span class="dock__send"><span set:html={ic.send} /></span>
+      </div>
+      {footer.map(([t, x]) => <span class="dock__ft" style={`left:${x}px`}>{t}</span>)}
+    </div>
+
+    <!-- the alpha's sidebar of past chats -->
+    <div class="side" data-k={k('side')}>
+      <b class="side__head">Previous 7 days</b>
+      {
+        sideRows.map((y) => (
+          <span class="side__row" style={`top:${y - 74 - 12}px`}>
+            <span class="side__ic" set:html={ic.aChat} />
+            Multi
+          </span>
+        ))
+      }
+      <i class="side__bar"><i></i></i>
+    </div>
+
+    <header class="hdr" data-k={k('hdr')}>
+      <div class="hdr__old" data-k={k('hdrOld')}>
+        <span class="hdr__word">LyRise</span>
+        <span class="hdr__nav" style="left:162px">Chat</span>
+        <span class="hdr__nav" style="left:240px">Readme</span>
+      </div>
+      <div class="hdr__new" data-k={k('hdrNew')}>
+        <span class="hdr__ic" style="left:23px" set:html={ic.sidebar} />
+        <span class="hdr__ic" style="left:57px" set:html={ic.compose} />
+        <i class="hdr__sep"></i>
+        <span class="hdr__mark" set:html={ic.sparkle} />
+        <b class="hdr__name">LyRiseAI</b>
+        <span class="hdr__chev" set:html={ic.chevron} />
+        <span class="hdr__slash">/</span>
+        <span class="hdr__page">Find AI talent</span>
+      </div>
+      <span class="newchat" data-k={k('newChat')}><span class="newchat__ic" set:html={ic.aPen} />New Chat</span>
+      <span class="me" data-k={k('me')}>
+        <i class="me__a" data-k={k('meA')}>A</i><i class="me__n" data-k={k('meN')}>N</i>
+      </span>
+    </header>
+  </div>
+</div>
+
+<style>
+  .ui {
+    position: absolute;
+    inset: 0;
+    container-type: inline-size;
+    overflow: hidden;
+    background: #fff;
+  }
+  .ui__in {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1440px;
+    height: 1024px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    transform: scale(tan(atan2(100cqw, 1440px)));
+    color: #0d1424;
+    font: 400 15px/24px 'Geist LyRise', var(--font-body), sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  .ui__in *,
+  .ui__in *::before,
+  .ui__in *::after {
+    box-sizing: border-box;
+  }
+  .ui__in > * {
+    position: absolute;
+    margin: 0;
+  }
+  .ui :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  b {
+    font-weight: 600;
+  }
+  i {
+    font-style: normal;
+  }
+  /* every alpha part is in the alpha's typeface */
+  .think,
+  .side,
+  .hdr__old,
+  .newchat,
+  .intro__old,
+  .para {
+    font-family: 'Inter Variable', var(--font-body), sans-serif;
+  }
+
+  /* ---------- the redesign, as served (the rest frame) ---------- */
+  .area {
+    inset: 0;
+    background: #fff;
+  }
+  .ascroll {
+    top: 74px;
+    right: 0;
+    width: 22px;
+    height: 950px;
+    background: #f1f1f1;
+    transform: translateX(22px);
+  }
+
+  /* header (Figma 252:11253) */
+  .hdr {
+    top: 0;
+    left: 0;
+    width: 1440px;
+    height: 56px;
+    overflow: hidden;
+    border-bottom: 1px solid transparent;
+    background: #fff;
+  }
+  .hdr > *,
+  .hdr__old > *,
+  .hdr__new > * {
+    position: absolute;
+  }
+  .hdr__old,
+  .hdr__new {
+    inset: 0;
+  }
+  .hdr__old {
+    clip-path: inset(0 100% 0 0);
+  }
+  .hdr__new {
+    clip-path: inset(0 0% 0 0);
+  }
+  .hdr__ic {
+    top: 19px;
+    width: 18px;
+    height: 18px;
+  }
+  .hdr__sep {
+    left: 94px;
+    top: 19px;
+    width: 1px;
+    height: 18px;
+    background: #e6e8ed;
+  }
+  .hdr__mark {
+    left: 107px;
+    top: 17px;
+    width: 22px;
+    height: 22px;
+    padding: 4.5px;
+    border-radius: 7px;
+    background: #2b59f0;
+  }
+  .hdr__name {
+    left: 137px;
+    top: 17px;
+    font-size: 14px;
+    line-height: 22px;
+  }
+  .hdr__chev {
+    left: 204px;
+    top: 21px;
+    width: 14px;
+    height: 14px;
+  }
+  .hdr__slash {
+    left: 229px;
+    top: 17px;
+    color: #c2c8d2;
+    line-height: 22px;
+  }
+  .hdr__page {
+    left: 249px;
+    top: 17px;
+    color: #434c5e;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 22px;
+  }
+  /* the alpha's header items */
+  .hdr__word {
+    left: 19px;
+    top: 15px;
+    color: #7777ff;
+    font: 500 32px/40px 'Inter Variable', sans-serif;
+    letter-spacing: -0.03em;
+  }
+  .hdr__nav {
+    top: 26px;
+    color: #333;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .newchat {
+    left: 1200px;
+    top: 15px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 43px;
+    padding: 0 18px 0 16px;
+    border: 1.3px solid #fc9fc4;
+    border-radius: 9px;
+    color: #f80061;
+    font-size: 15.5px;
+    clip-path: inset(0 0 0 100%);
+  }
+  .newchat__ic {
+    width: 20px;
+    height: 20px;
+  }
+  .me {
+    left: 1396px;
+    top: 14px;
+    display: flex;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #edf0f5;
+    color: #434c5e;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 28px;
+    transform-origin: 0 0;
+  }
+  .me i {
+    display: inline-block;
+    overflow: hidden;
+  }
+  .me__a {
+    max-width: 0;
+  }
+  .me__n {
+    max-width: 1em;
+  }
+
+  /* the alpha's sidebar */
+  .side {
+    top: 74px;
+    left: 0;
+    width: 272px;
+    height: 950px;
+    background: #fff;
+    color: #222;
+    transform: translateX(-290px);
+  }
+  .side > * {
+    position: absolute;
+  }
+  .side__head {
+    left: 30px;
+    top: 11px;
+    color: #555;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+  }
+  .side__row {
+    left: 30px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 24px;
+    font-size: 15.5px;
+  }
+  .side__ic {
+    width: 18px;
+    height: 18px;
+  }
+  .side__bar {
+    left: 254px;
+    top: 0;
+    width: 18px;
+    height: 950px;
+    background: #f6f6f6;
+  }
+  .side__bar i {
+    position: absolute;
+    left: 2px;
+    top: 206px;
+    width: 14px;
+    height: 240px;
+    background: #c1c1c1;
+  }
+
+  /* the alpha's assistant block, folded away */
+  .think {
+    left: 270px;
+    top: 74px;
+    width: 700px;
+    height: 0;
+    overflow: hidden;
+    color: #222;
+  }
+  .think > * {
+    position: absolute;
+    margin: 0;
+  }
+  .think__ava {
+    left: 13px;
+    top: 20px;
+    width: 29px;
+    height: 29px;
+    border-radius: 50%;
+    background: #059669;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 29px;
+    text-align: center;
+  }
+  .think__who {
+    left: 60px;
+    top: 21px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 24px;
+  }
+  .think__who span {
+    margin-left: 6px;
+    color: #999;
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .think__msg {
+    left: 60px;
+    top: 57px;
+    font-size: 16.5px;
+    line-height: 24px;
+  }
+  .think__ic {
+    top: 96px;
+    width: 16px;
+    height: 16px;
+  }
+  .think__time {
+    left: 60px;
+    top: 165px;
+    color: #999;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  /* the request (Figma 252:11282) */
+  .req {
+    left: 544px;
+    top: 80px;
+    width: 560px;
+    height: 68px;
+    padding: 10px 16px;
+    border-radius: 18px;
+    background: #f1f3f6;
+  }
+  .amark {
+    left: 336px;
+    top: 172px;
+    width: 28px;
+    height: 28px;
+    padding: 7.5px;
+    border-radius: 9px;
+    background: #2b59f0;
+  }
+  .intro {
+    left: 376px;
+    top: 174px;
+    width: 728px;
+    height: 24px;
+    transform-origin: 0 0;
+  }
+  .intro > span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    white-space: nowrap;
+  }
+  .intro__old {
+    color: #222;
+    clip-path: inset(0 100% 0 0);
+  }
+  .intro__new {
+    clip-path: inset(0 0% 0 0);
+  }
+
+  /* the candidates (Figma 252:11293) */
+  .list {
+    left: 376px;
+    top: 212px;
+    width: 728px;
+    height: 532px;
+  }
+  .list > * {
+    position: absolute;
+  }
+  .pnl {
+    inset: 0 0 auto;
+    height: 532px;
+    border: 1px solid #e6e8ed;
+    border-radius: 16px;
+    background: #fff;
+  }
+  .row {
+    left: 1px;
+    width: 726px;
+    height: 176px;
+  }
+  .row--a {
+    top: 1px;
+  }
+  .row--b {
+    top: 177px;
+  }
+  .row--c {
+    top: 354px;
+  }
+  .row > * {
+    position: absolute;
+    margin: 0;
+  }
+  .row__div {
+    left: 0;
+    top: 0;
+    width: 726px;
+    height: 1px;
+    background: #e6e8ed;
+  }
+  /* the alpha's paragraph: its words, and gaps where phrases have lifted out */
+  .para {
+    left: 20px;
+    top: 14px;
+    width: 1070px;
+    max-height: 0;
+    overflow: hidden;
+    color: #222;
+    font-size: 16.5px;
+    line-height: 29px;
+    transform: translateY(176px);
+  }
+  .ph {
+    color: transparent;
+    /* a travelling phrase is one piece, never split over two lines */
+    white-space: nowrap;
+  }
+  .ph--name {
+    font-weight: 700;
+  }
+  .ava {
+    left: 20px;
+    top: 19px;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #edf0f5;
+  }
+  .f {
+    white-space: nowrap;
+    transform-origin: 0 0;
+  }
+  .f--name {
+    left: 72px;
+    top: 18px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .f--role {
+    left: 72px;
+    top: 40px;
+    color: #434c5e;
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .f--years,
+  .f--place {
+    top: 40px;
+    color: #677082;
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .f--years {
+    left: 180px;
+  }
+  .f--place {
+    left: 257px;
+  }
+  .ico {
+    top: 43px;
+    width: 14px;
+    height: 14px;
+  }
+  .ico--brief {
+    left: 161px;
+  }
+  .ico--pin {
+    left: 238px;
+  }
+  .mt {
+    left: 594px;
+    top: 23px;
+    width: 112px;
+    height: 22px;
+    clip-path: inset(0 0% 0 0);
+  }
+  .mt b {
+    position: absolute;
+    left: 36px;
+    top: 0;
+    font-size: 18px;
+    line-height: 22px;
+  }
+  .mt span {
+    position: absolute;
+    left: 77px;
+    top: 5px;
+    color: #677082;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .bar {
+    left: 594px;
+    top: 51px;
+    width: 112px;
+    height: 4px;
+    border-radius: 2px;
+    background: #eceef2;
+  }
+  .bar__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 4px;
+    border-radius: 2px;
+    background: #0e9a7b;
+    transform-origin: 0 50%;
+  }
+  .sum {
+    left: 20px;
+    top: 72px;
+    width: 690px;
+    color: #434c5e;
+    font-size: 13px;
+    line-height: 20px;
+    clip-path: inset(0 0% 0 0);
+  }
+  .f--ucl {
+    left: 20px;
+    top: 134px;
+    color: #677082;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .chip {
+    left: 136px;
+    top: 130px;
+    height: 24px;
+    border-radius: 6px;
+    background: #f1f3f6;
+  }
+  .f--uc {
+    left: 144px;
+    top: 130px;
+    color: #434c5e;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 24px;
+  }
+  .f--uc i {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+  }
+  .uc0 {
+    max-width: 0;
+  }
+  .uc1 {
+    max-width: 1em;
+  }
+  .more4 {
+    top: 130px;
+    width: 33px;
+    height: 24px;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px #c5ccda;
+    background: #fff;
+    color: #677082;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 24px;
+    text-align: center;
+  }
+  .sl {
+    left: 392px;
+    top: 130px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #434c5e;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 24px;
+  }
+  .sl__ic {
+    width: 15px;
+    height: 15px;
+  }
+  .vp,
+  .bk {
+    top: 126px;
+    height: 32px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 32px;
+    text-align: center;
+  }
+  .vp {
+    left: 483px;
+    width: 99px;
+    box-shadow: inset 0 0 0 1px #d4d8e0;
+    background: #fff;
+  }
+  .bk {
+    left: 590px;
+    width: 116px;
+    box-shadow: inset 0 0 0 1px #2b59f0;
+    background: #2b59f0;
+    color: #fff;
+  }
+
+  /* under the list (Figma 252:11436) */
+  .gen {
+    left: 376px;
+    top: 756px;
+    width: 728px;
+    height: 32px;
+  }
+  .gen > * {
+    position: absolute;
+  }
+  .gen__btn {
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px 0 13px;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px #d4d8e0;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .gen__ic {
+    width: 14px;
+    height: 14px;
+  }
+  .gen__ic2 {
+    top: 9px;
+    width: 15px;
+    height: 15px;
+  }
+  /* the message box and the footer (Figma 252:11457) */
+  .dock {
+    left: 0;
+    top: 864px;
+    width: 1440px;
+    height: 160px;
+    background: linear-gradient(rgba(255, 255, 255, 0), #fff 28px);
+  }
+  .dock > * {
+    position: absolute;
+  }
+  .dock__box {
+    left: 336px;
+    top: 28px;
+    width: 768px;
+    height: 92px;
+    border-radius: 16px;
+    box-shadow:
+      inset 0 0 0 1px #d4d8e0,
+      0 10px 24px rgba(13, 20, 36, 0.14),
+      0 1px 2px rgba(13, 20, 36, 0.04);
+    background: #fff;
+  }
+  .dock__box > * {
+    position: absolute;
+  }
+  .dock__ph {
+    left: 17px;
+    top: 15px;
+    color: #8a93a3;
+  }
+  .dock__attach {
+    left: 16px;
+    top: 56px;
+    width: 18px;
+    height: 18px;
+  }
+  .dock__send {
+    left: 723px;
+    top: 49px;
+    width: 32px;
+    height: 32px;
+    padding: 8px;
+    border-radius: 50%;
+    background: #eef0f4;
+  }
+  .dock__send span {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+  .dock__ft {
+    top: 130px;
+    color: #677082;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  /* ---------- the chat-only alpha: look="before" (lyrise-scene.ts LOOK.before) ---------- */
+  .ui--before .area {
+    background: #f5f5f5;
+  }
+  .ui--before .ascroll,
+  .ui--before .side {
+    transform: translateX(0px);
+  }
+  .ui--before .hdr {
+    height: 74px;
+    border-bottom-color: #eeeeee;
+  }
+  .ui--before .hdr__old {
+    clip-path: inset(0 0% 0 0);
+  }
+  .ui--before .hdr__new {
+    clip-path: inset(0 100% 0 0);
+  }
+  .ui--before .newchat {
+    clip-path: inset(0 0 0 0%);
+  }
+  .ui--before .me {
+    transform: translate(-20px, 2px) scale(1.4286);
+    background: #f80061;
+    color: #fff;
+  }
+  .ui--before .me__a {
+    max-width: 1em;
+  }
+  .ui--before .me__n {
+    max-width: 0;
+  }
+  .ui--before .think {
+    height: 194px;
+  }
+  .ui--before .req {
+    transform: translateY(-160px);
+  }
+  .ui--before .amark {
+    opacity: 0.001;
+    transform: scale(0.6);
+  }
+  .ui--before .intro {
+    transform: translate(-46px, 93.8px) scale(1.1);
+  }
+  .ui--before .intro__old {
+    clip-path: inset(0 0% 0 0);
+  }
+  .ui--before .intro__new {
+    clip-path: inset(0 100% 0 0);
+  }
+  .ui--before .list {
+    transform: translate(-67px, 91px);
+  }
+  .ui--before .pnl {
+    height: 0px;
+    opacity: 0.001;
+  }
+  .ui--before .row--b {
+    transform: translateY(-98px);
+  }
+  .ui--before .row--c {
+    transform: translateY(-168px);
+  }
+  .ui--before .row__div {
+    opacity: 0.001;
+  }
+  .ui--before .para {
+    max-height: 88px;
+    transform: translateY(0px);
+  }
+  /* A's paragraph runs to two lines, B's and C's to three (lyrise-scene.ts LINES) */
+  .ui--before .row--a .para {
+    max-height: 59px;
+  }
+  .ui--before .ph {
+    color: #222;
+  }
+  .ui--before .f,
+  .ui--before .ico,
+  .ui--before .bar,
+  .ui--before .chip {
+    opacity: 0.001;
+  }
+  .ui--before .ava {
+    opacity: 0.001;
+    transform: scale(0.6);
+  }
+  .ui--before .mt,
+  .ui--before .sum {
+    clip-path: inset(0 100% 0 0);
+  }
+  .ui--before .bar__fill {
+    transform: scaleX(0);
+  }
+  .ui--before .uc0 {
+    max-width: 1em;
+  }
+  .ui--before .uc1 {
+    max-width: 0;
+  }
+  .ui--before .more4,
+  .ui--before .sl,
+  .ui--before .vp {
+    opacity: 0.001;
+    transform: translateY(6px);
+  }
+  .ui--before .bk {
+    opacity: 0.001;
+    transform: translateY(6px);
+    background: #fff;
+    color: #2b59f0;
+  }
+  .ui--before .gen {
+    opacity: 0.001;
+    transform: translateY(8px);
+  }
+  .ui--before .dock {
+    transform: translateY(160px);
+  }
+</style>

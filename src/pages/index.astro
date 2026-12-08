@@ -1,0 +1,125 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import Tools from '../components/Tools.astro';
+import Cover from '../components/Cover.astro';
+import SideProject from '../components/SideProject.astro';
+import Contact from '../components/Contact.astro';
+import CinversumPanel from '../components/panels/CinversumPanel.astro';
+import TeltherPanel from '../components/panels/TeltherPanel.astro';
+import { caseStudies, sideProjects } from '../data/site';
+---
+
+<BaseLayout>
+  <Hero />
+
+  <Tools />
+
+  <section class="work wrap" id="work" aria-label="Case studies">
+    <div class="work__dots" aria-hidden="true"></div>
+    <div class="work__stack">
+      {caseStudies.map((study) => <Cover study={study} />)}
+    </div>
+  </section>
+
+  <section class="sides wrap" id="side-projects" aria-label="Side projects">
+    <SideProject project={sideProjects.cinversum} tone="pale">
+      <CinversumPanel />
+    </SideProject>
+    <SideProject project={sideProjects.telther} tone="green">
+      <TeltherPanel />
+    </SideProject>
+  </section>
+
+  <Contact />
+</BaseLayout>
+
+<style>
+  /* Where the covers stop while they stack (Cover.astro): the card centred in
+     the window. --stack-h (tallest cover) and --stack-lbl (its label above the
+     card) come from motion.ts; the defaults are the desktop sizes. When a cover
+     is taller than the window it stops with its bottom 16px above the window's
+     bottom instead. */
+  .work {
+    --stack-h: 625px;
+    --stack-lbl: 21px;
+    --cover-top: min(
+      calc((100svh - var(--stack-h) - var(--stack-lbl)) / 2),
+      calc(100svh - var(--stack-h) - 16px)
+    );
+    /* the nav's Work link lands the first cover at its stop, as the cover
+       anchors do (Cover.astro): the section starts where the first cover does */
+    scroll-margin-top: max(8px, calc(var(--cover-top) - 32px));
+  }
+  /* Side by side, a cover is its label (21px) and a card half as tall as its
+     inner width (a 1344 x 672 grid: copy and the 804 x 672 panel, Cover.astro)
+     plus its 1px borders. So the default is exact before motion.ts has measured:
+     the first paint does not shift, and "Back to work", which puts the cover at
+     its stop before motion.ts runs, lands it where it stops. */
+  @media (min-width: 1100px) {
+    .work {
+      --stack-h: calc(23px + (min(100vw - 2 * var(--gutter), 1344px) - 2px) / 2);
+    }
+  }
+  /* The gap under the tools strip equals that stop, so the first cover starts
+     stacking as the tiles leave the window's top. The strip keeps 26px under
+     its tiles for the name shown on hover (8px on phones), so that is taken
+     off. Never less than the usual section gap, for short windows and phones. */
+  .work {
+    margin-top: max(calc(var(--section-gap) - 26px), calc(var(--cover-top) - 26px));
+  }
+  /* The page's dots hold still while the covers stack, so the cards are what
+     moves. This layer is the page colour and the same dot grid, full width
+     behind the covers. It sticks to the window's top from the moment the first
+     cover stops (it starts --cover-top above the covers) until the last cover
+     has landed: it can only stick inside .work, and --work-extra (motion.ts)
+     is the room under the covers that lasts exactly that long. motion.ts also
+     lines its dots up with the page's, so its edges never show. It takes no
+     room itself: the covers' wrapper moves up by its height and top offset (a
+     negative bottom margin on the layer would keep it stuck too long, since a
+     sticky box stops by its margin edge). */
+  .work {
+    display: flow-root;
+  }
+  .work__dots {
+    display: none;
+  }
+  :global(html.js) .work__dots {
+    display: block;
+    position: sticky;
+    top: 0;
+    width: 100vw;
+    height: 100svh;
+    margin: calc(-1 * var(--cover-top)) 0 0 calc(50% - 50vw);
+    background-color: var(--page);
+    background-image: radial-gradient(circle, var(--dot) 1.25px, transparent 1.8px);
+    background-size: 42px 42px;
+    pointer-events: none;
+  }
+  :global(html.js) .work__stack {
+    margin-top: calc(var(--cover-top) - 100svh);
+  }
+  :global(html.js) .work::after {
+    content: '';
+    display: block;
+    height: var(--work-extra, 0px);
+  }
+  /* that room counts toward the gap above the side projects */
+  .sides {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    margin-top: max(0px, calc(var(--section-gap) - var(--work-extra, 0px)));
+  }
+  @media (max-width: 1099px) {
+    .sides {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--stack-gap);
+    }
+  }
+  @media (max-width: 599px) {
+    .work {
+      margin-top: max(calc(var(--section-gap) - 8px), calc(var(--cover-top) - 8px));
+    }
+  }
+</style>

@@ -1,0 +1,1294 @@
+---
+// Body of the Insights case study. Layout and copy follow the Figma frames
+// "Case study · Insights / Desktop 1440" (343:10836) and "/ Phone 390" (348:10899).
+// Panels with devices are canvases (positions are the numbers from those frames).
+// Panels that hold rows of flat screens are "boards": normal flow, measured in
+// Figma pixels (--u), so a row can turn into a side-scrolling strip on phones.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Phone from '../Phone.astro';
+import Comment from '../Comment.astro';
+import Status from '../Status.astro';
+import { cta, type CaseStudy } from '../../data/site';
+import { insights as c } from '../../data/insights';
+
+interface Props {
+  study: CaseStudy;
+  next: CaseStudy;
+}
+const { study, next } = Astro.props;
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/screens/insights-*.png', { eager: true });
+const shot = (key: string) => {
+  const file = files[`../../assets/screens/insights-${key}.png`];
+  if (!file) throw new Error(`Missing screen: insights-${key}.png`);
+  return file.default;
+};
+// flat screens show at 124 to 172px wide, 150px in a phone strip: offer 1x and 2x
+const W = [180, 360, 540];
+const SIZES = '(max-width: 599px) 150px, 172px';
+const n = (i: number) => String(i).padStart(2, '0');
+// the section list carries the same numbers as the sections; the overview
+// (and the test block) have none, so their slot is left empty
+let railK = 0;
+const railNum = c.rail.map((item) => (item.id === 'overview' || item.id === 'try' ? '' : n(++railK)));
+
+const { start: s, research: r, problem: p, wireframes: w, directions: d, final: f, flow, status } = c;
+const swipe = flow.swipe;
+---
+
+<div class="cs">
+  <nav class="rail" aria-label="On this page">
+    <p class="rail__title">On this page</p>
+    <ol>
+      {
+        c.rail.map((item, i) => (
+          <li>
+            <a href={`#${item.id}`} data-spy-link={item.id} class:list={{ 'is-active': i === 0 }}>
+              <span aria-hidden="true">{railNum[i]}</span>
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+
+  <div class="cs__main">
+    <header class="head" id="overview" data-spy>
+      <div class="head__text">
+        <Status status={study.status} class="vt vt-text" style={`--vt:status-${study.slug}`} />
+        <p class="eyebrow vt vt-text vt-eyebrow" style={`--vt:eyebrow-${study.slug}`}>{c.eyebrow}</p>
+        <h1 class="head__title vt vt-text" style={`--vt:title-${study.slug}`}>{study.title[0]}{' '}<br />{study.title[1]}</h1>
+        <p class="head__sum">{c.summary}</p>
+      </div>
+      <dl class="details">
+        {
+          c.details.map(([k, v]) => (
+            <div>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </header>
+
+    <ul class="stats" data-reveal>
+      {
+        c.stats.map((st, i) => (
+          <li class="rv-card" style={`--d:${i * 70}ms`}>
+            <b>{st.value}</b>
+            <span>{st.label}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <!-- 01 the starting point -->
+    <section class="sec" id="start" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(1)} · {s.label}</p>
+        <h2>{s.title}</h2>
+        {s.body.map((t) => <p>{t}</p>)}
+      </div>
+      <div class="split split--brief">
+        <div class="fig panel panel--pale stage rv-card">
+          <div class="canvas" style="--cw:500;--ch:560;--mcw:350;--mch:452">
+            <span class="at plabel pt-11 rv-pop" style="--x:48;--y:22;--mx:14;--my:18;--d:380ms">
+              <span aria-hidden="true">❖</span>{s.beforeLabel}
+            </span>
+            <Phone
+              pos="--x:48;--y:56;--w:229.2;--mx:14;--my:52;--mw:180"
+              src={shot('before')}
+              alt={s.beforeAlt}
+              delay={120}
+            />
+            <!-- the "Over 3 transactions" link, selected as in Figma; same spot on the screen at both sizes -->
+            <span
+              class="at hl rv-fade"
+              style="--x:103;--y:185;--w:119;--mx:57.2;--my:153.3;--mw:93.4;--d:640ms"
+              aria-hidden="true"></span>
+            <span class="at sticker rv-pop" style="--x:300;--y:177;--mx:209;--my:144;--r:3deg;--d:520ms">
+              <span class="only-wide">{s.stickers[0].text}</span>
+              <span class="only-narrow">{s.stickers[0].short}</span>
+            </span>
+            <span class="at sticker rv-pop" style="--x:301;--y:336;--mx:209;--my:273;--r:-3deg;--d:640ms">
+              <span class="only-wide">{s.stickers[1].text}</span>
+              <span class="only-narrow">{s.stickers[1].short}</span>
+            </span>
+          </div>
+        </div>
+        <div class="constraints">
+          {
+            s.cards.map((k, i) => (
+              <div class="card card--big rv-card" style={`--d:${120 + i * 90}ms`}>
+                <p class="eyebrow">{k.eyebrow}</p>
+                <h3>{k.title}</h3>
+                <p>{k.body}</p>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 research -->
+    <section class="sec" id="research" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(2)} · {r.label}</p>
+        <h2>{r.title}</h2>
+        {r.body.map((t) => <p>{t}</p>)}
+      </div>
+      <ul class="stats stats--words">
+        {
+          r.findings.map((x, i) => (
+            <li class="rv-card" style={`--d:${i * 70}ms`}>
+              <b>{x.value}</b>
+              <span>{x.label}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="sec__note rv-card" style="--d:200ms">{r.note}</p>
+    </section>
+
+    <!-- 03 the problem -->
+    <section class="sec" id="problem" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(3)} · {p.label}</p>
+        <h2>{p.title}</h2>
+        {p.body.map((t) => <p>{t}</p>)}
+      </div>
+      <div class="pair">
+        {
+          p.cards.map((k, i) => (
+            <div class="card card--big rv-card" style={`--d:${i * 90}ms`}>
+              <p class="eyebrow">{k.eyebrow}</p>
+              <h3>{k.title}</h3>
+              <p>{k.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- 04 wireframes -->
+    <section class="sec" id="wireframes" data-spy>
+      <div data-reveal class="sec__block">
+        <div class="sec__copy rv-card">
+          <p class="eyebrow">{n(4)} · {w.label}</p>
+          <h2>{w.title}</h2>
+          {w.body.map((t) => <p>{t}</p>)}
+        </div>
+        <div class="fig panel panel--cream stage rv-card">
+          <div class="board board--wire" data-strip-box>
+            <span class="plabel pt-11 rv-pop" style="--d:300ms">
+              <span aria-hidden="true">❖</span>{w.structure.label}
+            </span>
+            <div class="row" data-strip role="group" aria-label={w.structure.label}>
+              {
+                w.structure.pairs.map((pair, pi) => (
+                  <figure class="wpair">
+                    <div class="wpair__shots">
+                      {pair.screens.map((sc, si) => (
+                        <span class="shot rv-fade" style={`--d:${200 + (pi * 2 + si) * 60}ms`}>
+                          <Image src={shot(sc.screen)} alt={sc.alt} widths={W} sizes={SIZES} loading="lazy" />
+                        </span>
+                      ))}
+                    </div>
+                    <figcaption>{pair.caption}</figcaption>
+                  </figure>
+                ))
+              }
+            </div>
+            <span class="swipe" aria-hidden="true">{swipe}</span>
+          </div>
+        </div>
+      </div>
+
+      <div data-reveal class="sec__block">
+        <div class="sec__copy rv-card">
+          <h3 class="sec__sub">{w.entry.title}</h3>
+          <p>{w.entry.body}</p>
+        </div>
+        <div class="fig panel panel--pale stage rv-card">
+          <div class="board board--entry" data-strip-box>
+            <span class="plabel pt-11 rv-pop" style="--d:300ms">
+              <span aria-hidden="true">❖</span>{w.entry.label}
+            </span>
+            <div class="row" data-strip role="group" aria-label={w.entry.label}>
+              {
+                w.entry.screens.map((sc, i) => (
+                  <span class="shot rv-fade" style={`--d:${200 + i * 60}ms`}>
+                    <Image src={shot(sc.screen)} alt={sc.alt} widths={W} sizes={SIZES} loading="lazy" />
+                  </span>
+                ))
+              }
+            </div>
+            <p class="board__cap">{w.entry.caption}</p>
+            <span class="swipe" aria-hidden="true">{swipe}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 directions -->
+    <section class="sec" id="directions" data-spy>
+      <div data-reveal class="sec__block sec__block--tabs">
+        <div class="sec__copy rv-card">
+          <p class="eyebrow">{n(5)} · {d.label}</p>
+          <h2>{d.title}</h2>
+          {d.body.map((t) => <p>{t}</p>)}
+        </div>
+        <div class="fig panel panel--cream stage rv-card">
+          <div class="board dir dir--tabs" data-strip-box>
+            <div class="dir__side">
+              <span class="chip rv-pop" style="--d:300ms"><Status status={d.tabs.status} /></span>
+              <h3 class="dir__title">{d.tabs.title}</h3>
+              <Comment class="dir__comment rv-pop" style="--d:600ms" text={d.tabs.comment} />
+            </div>
+            <div class="row" data-strip role="group" aria-label={d.tabs.title}>
+              {
+                d.tabs.screens.map((sc, i) => (
+                  <span class="shot rv-fade" style={`--d:${200 + i * 60}ms`}>
+                    <Image src={shot(sc.screen)} alt={sc.alt} widths={W} sizes={SIZES} loading="lazy" />
+                  </span>
+                ))
+              }
+            </div>
+            <span class="swipe" aria-hidden="true">{swipe}</span>
+          </div>
+        </div>
+        <!-- where the panel is too narrow for it, the comment sits under the panel -->
+        <Comment class="out-comment rv-card" text={d.tabs.comment} />
+      </div>
+
+      <div data-reveal class="duo">
+        <div class="fig panel panel--cream stage rv-card">
+          <div class="board dir dir--over" data-strip-box>
+            <div class="dir__side">
+              <span class="chip rv-pop" style="--d:300ms"><Status status={d.over.status} /></span>
+              <h3 class="dir__title">{d.over.title}</h3>
+              <Comment class="dir__comment rv-pop" style="--d:600ms" text={d.over.comment} />
+            </div>
+            <div class="row" data-strip role="group" aria-label={d.over.title}>
+              {
+                d.over.screens.map((sc, i) => (
+                  <span class="shot rv-fade" style={`--d:${200 + i * 60}ms`}>
+                    <Image src={shot(sc.screen)} alt={sc.alt} widths={W} sizes={SIZES} loading="lazy" />
+                  </span>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+        <Comment class="out-comment rv-card" text={d.over.comment} />
+        <div class="fig panel panel--green stage one rv-card" style="--d:90ms">
+          <div class="canvas" style="--cw:412;--ch:430;--mcw:350;--mch:553">
+            <span class="at chiprow chiprow--start rv-pop" style="--x:32;--y:32;--w:200;--mx:18;--my:18;--mw:200;--d:300ms">
+              <Status status={d.one.status} />
+            </span>
+            <h3 class="at one__title" style="--x:32;--y:82;--w:200;--mx:18;--my:60;--mw:300">{d.one.title}</h3>
+            <span class="at sticker rv-pop" style="--x:31;--y:147;--mx:80;--my:462;--r:3deg;--d:560ms"
+              >{d.one.stickers[0]}</span
+            >
+            <span class="at sticker rv-pop" style="--x:31;--y:199;--mx:103;--my:505;--r:3deg;--d:680ms"
+              >{d.one.stickers[1]}</span
+            >
+            <!-- the chosen phone keeps the gold shadow it has in the file -->
+            <Phone
+              pos="--x:246;--y:66;--w:144;--mx:95;--my:107;--mw:160;--shadow:var(--pale-deep)"
+              src={shot(d.one.screen)}
+              alt={d.one.alt}
+              delay={160}
+            />
+            <span class="at sel sel--one rv-fade" style="--x:238;--y:58;--w:160;--mx:87;--my:99;--mw:176;--d:760ms" aria-hidden="true">
+              <i></i><i></i><i></i><i></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 the final screen -->
+    <section class="sec" id="final" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(6)} · {f.label}</p>
+        <h2>{f.title}</h2>
+        {f.body.map((t) => <p>{t}</p>)}
+      </div>
+      <div class="fig panel panel--green stage rv-card">
+        <div class="canvas" style="--cw:1056;--ch:616;--mcw:350;--mch:449">
+          <span class="at chiprow chiprow--start rv-pop" style="--x:32;--y:32;--w:229.2;--mx:18;--my:18;--mw:148;--d:300ms">
+            <Status status={f.status} />
+          </span>
+          <Phone
+            pos="--x:270;--y:70;--w:229.2;--mx:18;--my:66;--mw:148"
+            src={shot(f.screens[0].screen)}
+            alt={f.screens[0].alt}
+            delay={120}
+          />
+          <Phone
+            pos="--x:557;--y:70;--w:229.2;--mx:184;--my:66;--mw:148"
+            src={shot(f.screens[1].screen)}
+            alt={f.screens[1].alt}
+            delay={210}
+          />
+          <span class="at sticker rv-pop" style="--x:95;--y:330;--mx:45;--my:395;--r:-3deg;--d:560ms">
+            <span class="only-wide">{f.screens[0].sticker}</span>
+            <span class="only-narrow">{f.screens[0].short}</span>
+          </span>
+          <span class="at sticker rv-pop" style="--x:799;--y:251;--mx:198;--my:395;--r:3deg;--d:680ms">
+            <span class="only-wide">{f.screens[1].sticker}</span>
+            <span class="only-narrow">{f.screens[1].short}</span>
+          </span>
+        </div>
+      </div>
+      <div class="trio">
+        {
+          f.cards.map((k, i) => (
+            <div class="card card--sm rv-card" style={`--d:${i * 80}ms`}>
+              <p class="eyebrow">{n(i + 1)}</p>
+              <h3>{k.title}</h3>
+              <p>{k.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- 07 across the flow -->
+    <section class="sec" id="flow" data-spy>
+      <div data-reveal class="sec__block">
+        <div class="sec__copy rv-card">
+          <p class="eyebrow">{n(7)} · {flow.label}</p>
+          <h2>{flow.title}</h2>
+          {flow.body.map((t) => <p>{t}</p>)}
+        </div>
+        <div class="fig panel panel--pale stage rv-card">
+          <div class="board board--flow" data-strip-box>
+            <span class="plabel pt-11 rv-pop" style="--d:300ms">
+              <span aria-hidden="true">❖</span>{flow.list.label}
+            </span>
+            <div class="row" data-strip role="group" aria-label={flow.list.label}>
+              {
+                flow.list.screens.map((sc, i) => (
+                  <figure class="item rv-fade" style={`--d:${200 + i * 60}ms`}>
+                    <figcaption class="item__label">{sc.label}</figcaption>
+                    <span class="shot">
+                      <Image src={shot(sc.screen)} alt={sc.alt} widths={W} sizes={SIZES} loading="lazy" />
+                    </span>
+                  </figure>
+                ))
+              }
+            </div>
+            <span class="swipe" aria-hidden="true">{swipe}</span>
+          </div>
+        </div>
+      </div>
+
+      <div data-reveal class="sec__block">
+        <div class="sec__copy rv-card">
+          <h3 class="sec__sub">{flow.quick.title}</h3>
+          <p>{flow.quick.body}</p>
+        </div>
+        <div class="fig panel panel--cream stage rv-card">
+          <div class="board board--quick" data-strip-box>
+            <span class="plabel pt-11 rv-pop" style="--d:300ms">
+              <span aria-hidden="true">❖</span>{flow.quick.label}
+            </span>
+            <div class="row" data-strip role="group" aria-label={flow.quick.label}>
+              {
+                flow.quick.screens.map((sc, i) => (
+                  <figure class="item rv-fade" style={`--d:${200 + i * 60}ms`}>
+                    <figcaption class="item__label">{sc.label}</figcaption>
+                    <span class="shot">
+                      <Image src={shot(sc.screen)} alt={sc.alt} widths={W} sizes={SIZES} loading="lazy" />
+                    </span>
+                  </figure>
+                ))
+              }
+            </div>
+            <span class="swipe" aria-hidden="true">{swipe}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 where it stands -->
+    <section class="sec" id="status" data-spy data-reveal>
+      <div class="sec__copy rv-card">
+        <p class="eyebrow">{n(8)} · {status.label}</p>
+        <h2>{status.title}</h2>
+        {status.body.map((t) => <p>{t}</p>)}
+      </div>
+      <div class="trio">
+        {
+          status.cards.map((k, i) => (
+            <div class="card card--sm rv-card" style={`--d:${i * 80}ms`}>
+              <p class="eyebrow">{n(i + 1)}</p>
+              <h3>{k.title}</h3>
+              <p>{k.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="next frame" data-reveal>
+      <span class="frame-label">{c.next.frameLabel}</span>
+      <div class="next__frame rv-card">
+        <a class="next__card" href={`/work/${next.slug}/`}>
+          <span class="next__copy">
+            <span class="eyebrow">{next.eyebrow}</span>
+            <span class="next__title">{next.title.join(' ')}</span>
+          </span>
+          <span class="btn">
+            <svg viewBox="0 0 11 13" aria-hidden="true"
+              ><path d="M1.5 1.6v9.8l8-4.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+              ></path></svg
+            >
+            {cta}
+          </span>
+        </a>
+        <span class="selbox" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<style>
+  /* Layout, header, cards, stats, sections and the next tile repeat the class
+     names and values of CheckoutCase.astro, so the two pages read as one system. */
+
+  /* ---------- layout ---------- */
+  .cs {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+    margin-top: 56px;
+  }
+  .cs__main {
+    display: flex;
+    flex-direction: column;
+    gap: 112px;
+    min-width: 0;
+    /* the figures respond to the width of this column, not of the window */
+    container: cs / inline-size;
+  }
+
+  .rail {
+    position: sticky;
+    /* under the pinned "Back to work" button (20px + 36px + 16px) */
+    top: 72px;
+    padding: 18px 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .rail__title {
+    padding: 0 8px 8px;
+    color: var(--faint);
+    font: 400 11px/14px var(--font-mono);
+    letter-spacing: 0;
+  }
+  .rail ol {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rail a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    color: var(--ink-2);
+    font: 500 13px/16px var(--font-body);
+    text-decoration: none;
+    transition:
+      background-color 0.15s linear,
+      color 0.15s linear;
+  }
+  .rail a span {
+    flex: none;
+    width: 2ch;
+    color: var(--faint);
+    font: 400 12px/1 var(--font-mono);
+    transition: color 0.15s linear;
+  }
+  .rail a:hover {
+    background: #f1ecdd;
+  }
+  .rail a.is-active {
+    background: #e5f4ff;
+    color: var(--ink);
+  }
+  .rail a.is-active span {
+    color: var(--blue);
+  }
+
+  /* ---------- header ---------- */
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 56px;
+    align-items: start;
+  }
+  .head__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .head__text .eyebrow {
+    margin-top: 20px;
+  }
+  .head__title {
+    margin-top: 12px;
+    font: 600 48px/54px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .head__sum {
+    max-width: 600px;
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .details {
+    margin: 0;
+    padding: 10px 24px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .details div {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px 0;
+  }
+  .details div + div {
+    border-top: 1px solid var(--line);
+  }
+  .details dt {
+    color: var(--faint);
+    font: 400 11px/20px var(--font-mono);
+    letter-spacing: 0;
+  }
+  .details dd {
+    margin: 0;
+    font: 500 14px/20px var(--font-body);
+  }
+
+  /* ---------- shared pieces ---------- */
+  .card {
+    padding: 32px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--card);
+  }
+  .card h3,
+  .sec__sub {
+    font: 600 24px/30px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .card > p:not(.eyebrow) {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 23px;
+  }
+  .card--sm {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 28px 28px 30px;
+    border-radius: 20px;
+  }
+  .card--sm h3 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  /* the large cards of 01 and 03: copy centred in the card */
+  .card--big {
+    display: grid;
+    align-content: center;
+    gap: 12px;
+    padding: 36px 40px;
+  }
+  .card--big h3 {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .card--big > p:not(.eyebrow) {
+    font-size: 16px;
+    line-height: 25px;
+  }
+  .fig {
+    border-radius: 28px;
+  }
+  .cs :global(.only-narrow) {
+    display: none;
+  }
+
+  /* ---------- stats and research tiles ---------- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .stats li {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 26px 28px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+  }
+  .stats b {
+    font: 600 44px/48px var(--font-display);
+    /* words, not numbers: they shrink with the column so "Almost none" stays on one line */
+    font-size: clamp(28px, 4.6cqi - 4px, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .stats span {
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  /* ---------- sections ---------- */
+  .sec,
+  .sec__block {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+  .sec > .sec__block + .sec__block {
+    margin-top: 4px;
+  }
+  .sec__copy {
+    display: grid;
+    gap: 14px;
+    max-width: 760px;
+  }
+  .sec__copy h2 {
+    font: 600 32px/38px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .sec__copy p:not(.eyebrow) {
+    max-width: 680px;
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 27px;
+  }
+  .sec__note {
+    max-width: 720px;
+    margin-top: -4px;
+    color: var(--faint);
+    font-size: 14px;
+    line-height: 21px;
+  }
+  .split {
+    display: grid;
+    gap: 24px;
+  }
+  .split--brief {
+    grid-template-columns: 500fr 532fr;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .trio {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .constraints {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 24px;
+  }
+
+  /* ---------- 01: the selected link on the before screen ---------- */
+  .hl {
+    aspect-ratio: 119 / 18;
+    border: max(1px, calc(1.5 * var(--u))) solid var(--blue);
+    border-radius: calc(3 * var(--u));
+    pointer-events: none;
+  }
+
+  /* ---------- status chips inside panels ---------- */
+  .chiprow {
+    display: flex;
+  }
+  .chiprow :global(.status),
+  .chip :global(.status) {
+    gap: calc(6 * var(--u));
+    height: calc(30 * var(--u));
+    min-height: 22px;
+    padding: 0 calc(13 * var(--u)) 0 calc(12 * var(--u));
+    font-size: max(10px, calc(13 * var(--u)));
+  }
+
+  /* ---------- boards: panels of flat screens ----------
+     Measured in Figma pixels: --u is one pixel of the 1056 wide panel. */
+  .board {
+    --cw: 1056;
+    --u: calc(100cqw / var(--cw));
+    --pt: 70;
+    --pb: 40;
+    --sw: 142;
+    --gap: 38;
+    position: relative;
+    padding: calc(var(--pt) * var(--u)) 0 calc(var(--pb) * var(--u));
+    background-image: radial-gradient(
+      circle,
+      var(--panel-dot) calc(1.25 * var(--u)),
+      transparent calc(1.8 * var(--u))
+    );
+    background-size: calc(42 * var(--u)) calc(42 * var(--u));
+    background-position: calc(3 * var(--u)) calc(6 * var(--u));
+  }
+  .board > .plabel {
+    position: absolute;
+    left: calc(32 * var(--u));
+    top: calc(24 * var(--u));
+  }
+  .row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: calc(var(--gap) * var(--u));
+  }
+  .shot {
+    display: block;
+    flex: none;
+    width: calc(var(--sw) * var(--u));
+  }
+  .shot :global(img) {
+    width: 100%;
+    height: auto;
+    border-radius: calc(var(--sw) * 0.066 * var(--u));
+    outline: 1.2px solid var(--ink);
+  }
+  .item {
+    flex: none;
+    width: calc(var(--sw) * var(--u));
+    margin: 0;
+  }
+  .item .shot {
+    width: 100%;
+  }
+  .item__label {
+    margin-bottom: calc(6 * var(--u));
+    color: var(--faint);
+    font: 500 max(10px, calc(12 * var(--u))) / 1.25 var(--font-body);
+    /* Poppins runs wider than Inter: a label longer than its screen wraps
+       (the row sits on its bottom edge, so the screens stay level) */
+    text-wrap: balance;
+  }
+  .wpair {
+    flex: none;
+    margin: 0;
+  }
+  .wpair__shots {
+    display: flex;
+    gap: calc(12 * var(--u));
+  }
+  .wpair figcaption {
+    margin-top: calc(16 * var(--u));
+    color: var(--ink-2);
+    font: 500 max(11px, calc(14 * var(--u))) / 1.3 var(--font-body);
+    text-align: center;
+  }
+  .board__cap {
+    margin: calc(17 * var(--u)) 0 0 calc(81 * var(--u));
+    color: var(--muted);
+    font: 400 max(11px, calc(14 * var(--u))) / 1.3 var(--font-body);
+  }
+  .board--entry {
+    --pb: 31;
+    --sw: 152;
+    --gap: 34;
+  }
+  .board--flow {
+    --pt: 74;
+    --pb: 33;
+    --sw: 172;
+    --gap: 46;
+  }
+  .board--quick {
+    --pt: 74;
+    --pb: 34;
+    --sw: 166;
+    --gap: 38;
+  }
+  /* the pill that tells a phone visitor the row scrolls; only shown on strips */
+  .swipe {
+    display: none;
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    align-items: center;
+    height: 34px;
+    padding: 0 15px;
+    border: 1.2px solid var(--ink);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 3px 3px 0 var(--ink);
+    color: var(--ink);
+    font: 500 14px/1 var(--font-body);
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 0.3s linear;
+  }
+  :global(.is-scrolled) > .swipe,
+  :global(.is-static) > .swipe {
+    opacity: 0;
+  }
+
+  /* ---------- 05: direction panels ---------- */
+  .dir {
+    --pt: 0;
+    --pb: 0;
+    --pr: 37;
+    --sw: 158;
+    display: flex;
+    align-items: center;
+    min-height: calc(430 * var(--u));
+    padding-inline: calc(32 * var(--u)) calc(var(--pr) * var(--u));
+  }
+  .dir--over {
+    --cw: 620;
+    --pr: 17;
+    --sw: 142;
+  }
+  .dir__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: flex-start;
+    flex: none;
+    width: calc(252 * var(--u));
+    padding-top: calc(32 * var(--u));
+  }
+  .dir__title {
+    margin-top: calc(20 * var(--u));
+    font: 600 calc(24 * var(--u)) / calc(30 * var(--u)) var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .dir--over .dir__title {
+    max-width: calc(200 * var(--u));
+  }
+  .dir :global(.dir__comment) {
+    width: 100%;
+    margin-top: calc(20 * var(--u));
+  }
+  .dir .row {
+    margin-left: auto;
+    gap: calc(16 * var(--u));
+  }
+  .cs :global(.out-comment) {
+    display: none;
+  }
+  .duo {
+    display: grid;
+    grid-template-columns: 620fr 412fr;
+    gap: 24px;
+  }
+  /* the chosen direction: never drawn larger than in the file */
+  .one {
+    background-image: radial-gradient(circle, var(--panel-dot) 1.25px, transparent 1.8px);
+    background-size: 42px 42px;
+    background-position: 3px 6px;
+  }
+  .one > .canvas {
+    --u: min(1px, calc(100cqw / var(--cw)));
+    width: calc(var(--cw) * var(--u));
+    margin-inline: auto;
+    background-image: none;
+  }
+  .one__title {
+    color: #fff;
+    font: 600 calc(24 * var(--u)) / calc(30 * var(--u)) var(--font-display);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .sel {
+    border: 1.5px solid var(--blue);
+    pointer-events: none;
+  }
+  .sel--one {
+    aspect-ratio: 160 / 315;
+  }
+  .sel i {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--blue);
+    background: #fff;
+  }
+  .sel i:nth-of-type(1) {
+    left: -5px;
+    top: -5px;
+  }
+  .sel i:nth-of-type(2) {
+    right: -5px;
+    top: -5px;
+  }
+  .sel i:nth-of-type(3) {
+    left: -5px;
+    bottom: -5px;
+  }
+  .sel i:nth-of-type(4) {
+    right: -5px;
+    bottom: -5px;
+  }
+
+  /* ---------- next case study ---------- */
+  .next__frame {
+    position: relative;
+  }
+  .next__card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 36px 40px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--card);
+    text-decoration: none;
+  }
+  .next__copy {
+    display: grid;
+    gap: 10px;
+  }
+  .next__title {
+    font: 600 32px/38px var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .next__card:hover .btn {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  /* ---------- no rail under 1100 ---------- */
+  @media (max-width: 1099px) {
+    .cs {
+      display: block;
+      margin-top: 48px;
+    }
+    .rail {
+      display: none;
+    }
+    .cs__main {
+      gap: 96px;
+    }
+    .head__title {
+      font-size: 40px;
+      line-height: 44px;
+    }
+  }
+
+  /* ---------- narrower content column ----------
+     The comments no longer fit inside the direction panels: they move under
+     them, and the screens go under the title, measured on a 720 wide panel. */
+  @container cs (max-width: 859px) {
+    .head {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+    .trio,
+    .duo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .duo {
+      gap: 16px;
+    }
+    .sec__block--tabs {
+      gap: 16px;
+    }
+    .sec__block--tabs > .sec__copy {
+      margin-bottom: 20px;
+    }
+    .cs :global(.out-comment) {
+      display: block;
+    }
+    .dir :global(.dir__comment) {
+      display: none;
+    }
+    .dir {
+      --cw: 720;
+      flex-direction: column;
+      align-items: flex-start;
+      min-height: 0;
+      padding: calc(32 * var(--u)) 0 calc(40 * var(--u)) calc(32 * var(--u));
+    }
+    .dir--over {
+      --sw: 158;
+    }
+    .dir__side {
+      width: auto;
+      padding-top: 0;
+    }
+    .dir--over .dir__title {
+      max-width: none;
+    }
+    .dir .row {
+      margin: calc(24 * var(--u)) 0 0;
+    }
+  }
+  @container cs (max-width: 639px) {
+    .split--brief,
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .constraints {
+      grid-template-rows: none;
+    }
+
+    /* rows of screens become side-scrolling strips, at the sizes of the phone frame */
+    .board {
+      --u: 1px;
+    }
+    .board > .plabel {
+      left: 14px;
+      top: 18px;
+    }
+    .board--wire,
+    .board--entry {
+      --pt: 54;
+      --pb: 72;
+    }
+    .board--flow,
+    .board--quick {
+      --pt: 53;
+      --pb: 72;
+    }
+    .board,
+    .dir--tabs,
+    .dir--over {
+      --sw: 150;
+    }
+    .row {
+      justify-content: flex-start;
+      gap: 14px;
+      padding: 0 18px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: 18px;
+      scrollbar-width: none;
+    }
+    .row::-webkit-scrollbar {
+      display: none;
+    }
+    .row > * {
+      scroll-snap-align: start;
+    }
+    .row:focus-visible {
+      outline-offset: -4px;
+    }
+    .wpair__shots {
+      gap: 14px;
+    }
+    .wpair figcaption {
+      margin-top: 12px;
+    }
+    /* the label above the row already says what these are */
+    .board__cap {
+      display: none;
+    }
+    .swipe {
+      display: inline-flex;
+    }
+    .dir {
+      padding: 17px 0 72px;
+    }
+    .dir--over {
+      padding-bottom: 25px;
+    }
+    .dir__side {
+      padding-left: 18px;
+    }
+    .dir__title {
+      margin-top: 13px;
+      font-size: 22px;
+      line-height: 28px;
+    }
+    .dir .row {
+      align-self: stretch;
+      margin: 13px 0 0;
+    }
+  }
+
+  /* ---------- phone ---------- */
+  @media (max-width: 599px) {
+    .cs {
+      margin-top: 32px;
+    }
+    .cs__main {
+      gap: 72px;
+    }
+    .cs :global(.only-wide) {
+      display: none;
+    }
+    .cs :global(.only-narrow) {
+      display: block;
+    }
+    .cs :global(span.only-narrow) {
+      display: inline;
+    }
+    .head__text .eyebrow {
+      margin-top: 16px;
+    }
+    .head__title {
+      margin-top: 10px;
+      font-size: 30px;
+      line-height: 34px;
+    }
+    .head__sum {
+      margin-top: 16px;
+      font-size: 16px;
+      line-height: 25px;
+    }
+    .details {
+      padding: 8px 20px;
+    }
+    .details div {
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 12px;
+      padding: 13px 0;
+    }
+
+    /* tiles become rows of one card */
+    .stats {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      padding: 6px 20px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--card);
+    }
+    .stats li {
+      grid-template-columns: 96px minmax(0, 1fr);
+      align-items: center;
+      gap: 14px;
+      padding: 16px 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+    .stats li + li {
+      border-top: 1px solid var(--line);
+    }
+    .stats b {
+      font-size: 32px;
+      line-height: 36px;
+    }
+    .stats span {
+      font-size: 14px;
+      line-height: 20px;
+    }
+    /* a value wider than the column ("Handed off") goes above its label */
+    .stats li:last-child,
+    .stats--words li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+    .stats--words li {
+      padding: 18px 0;
+    }
+    .stats--words b {
+      font-size: 20px;
+      line-height: 26px;
+    }
+    .sec__note {
+      margin-top: 4px;
+      font-size: 13px;
+      line-height: 19px;
+    }
+
+    .sec,
+    .sec__block {
+      gap: 16px;
+    }
+    .sec > .sec__block + .sec__block {
+      margin-top: 20px;
+    }
+    .sec__copy {
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .sec__copy h2 {
+      font-size: 26px;
+      line-height: 32px;
+    }
+    .sec__copy p:not(.eyebrow) {
+      font-size: 16px;
+      line-height: 25px;
+    }
+    .split,
+    .pair,
+    .trio,
+    .constraints {
+      gap: 16px;
+    }
+    .fig {
+      border-radius: 24px;
+    }
+    .card {
+      padding: 24px 22px;
+      border-radius: 20px;
+    }
+    .card--sm h3,
+    .card--big h3,
+    .sec__sub {
+      font-size: 22px;
+      line-height: 28px;
+    }
+    .card--big {
+      gap: 10px;
+      padding: 24px 22px;
+    }
+    .card--big > p:not(.eyebrow) {
+      font-size: 15px;
+      line-height: 23px;
+    }
+    .one > .canvas {
+      --u: min(1px, calc(100cqw / var(--mcw)));
+      width: calc(var(--mcw) * var(--u));
+    }
+    .one__title {
+      font-size: calc(22 * var(--u));
+      line-height: calc(28 * var(--u));
+    }
+    .sel--one {
+      aspect-ratio: 176 / 348;
+    }
+    .next__card {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 26px 22px 28px;
+      border-radius: 20px;
+    }
+    .next__title {
+      font-size: 26px;
+      line-height: 32px;
+    }
+  }
+</style>
